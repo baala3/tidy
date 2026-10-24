@@ -31,6 +31,7 @@ public sealed partial class HistoryEntryViewModel(HistoryEntry entry) : Observab
         "WSL & Docker" => Glyphs.VirtualDisks,
         "Large Files" => Glyphs.LargeFiles,
         "Duplicates" => Glyphs.Duplicates,
+        "Similar Photos" or "Screenshots" or "Messaging Apps" => Glyphs.Photos,
         "Installers" => Glyphs.Installers,
         "OneDrive" => Glyphs.OneDrive,
         "Apps" => Glyphs.Apps,

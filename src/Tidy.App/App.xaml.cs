@@ -34,6 +34,16 @@ public partial class App : Application
 
     public static ViewModels.DuplicatesViewModel Duplicates => _duplicates ??= new(State);
 
+    private static ViewModels.PhotoGroupsViewModel? _similarPhotos;
+    private static ViewModels.PhotoGroupsViewModel? _messagingCopies;
+    private static ViewModels.ScreenshotsViewModel? _screenshots;
+
+    public static ViewModels.PhotoGroupsViewModel SimilarPhotos => _similarPhotos ??= new(State, ViewModels.PhotoGroupsMode.Similar);
+
+    public static ViewModels.PhotoGroupsViewModel MessagingCopies => _messagingCopies ??= new(State, ViewModels.PhotoGroupsMode.Messaging);
+
+    public static ViewModels.ScreenshotsViewModel Screenshots => _screenshots ??= new(State);
+
     public static ViewModels.InstallersViewModel Installers => _installers ??= new(State);
 
     public static ViewModels.OneDriveViewModel OneDrive => _oneDrive ??= new(State);

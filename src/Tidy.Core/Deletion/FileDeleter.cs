@@ -11,6 +11,12 @@ public sealed record CleanResult(long FreedBytes, IReadOnlyList<string> Removed,
 /// <summary>Removes <paramref name="Path"/>, an extra copy of <paramref name="KeepPath"/>, which stays.</summary>
 public sealed record DuplicateRemoval(string Path, string KeepPath);
 
+/// <summary>
+/// Removes the picture or video at <paramref name="Path"/>, as it was when scanned. When
+/// <paramref name="KeepPath"/> is set, it is a look-alike of that file, which stays.
+/// </summary>
+public sealed record PhotoRemoval(string Path, long SizeBytes, DateTime LastModifiedUtc, string? KeepPath);
+
 public enum DeletionKind
 {
     /// <summary>Cache folders and project artifacts, gated by <see cref="DeletionSafetyPolicy"/>.</summary>
@@ -40,6 +46,14 @@ public sealed class FileDeleter(DeletionSafetyPolicy cachePolicy, LargeFilePolic
     public Task<CleanResult> MoveDuplicatesToRecycleBinAsync(
         IReadOnlyList<DuplicateRemoval> removals, IntPtr ownerWindow, IProgress<string>? progress = null) =>
         OnStaThread(() => RunDuplicates(removals, ownerWindow, progress));
+
+    /// <summary>
+    /// Pictures and videos from the photo views. Each one has to be exactly as it was when
+    /// the user saw it, and the look-alike it was grouped with has to still be on this PC.
+    /// </summary>
+    public Task<CleanResult> MovePhotosToRecycleBinAsync(
+        IReadOnlyList<PhotoRemoval> removals, IntPtr ownerWindow, IProgress<string>? progress = null) =>
+        OnStaThread(() => RunPhotos(removals, ownerWindow, progress));
 
     /// <summary>
     /// Folders apps left behind. What is installed and running is read again first, and each
@@ -84,6 +98,12 @@ public sealed class FileDeleter(DeletionSafetyPolicy cachePolicy, LargeFilePolic
 
     internal CleanResult RunDuplicates(IReadOnlyList<DuplicateRemoval> removals, IntPtr ownerWindow, IProgress<string>? progress) =>
         Recycle(removals.DistinctBy(r => r.Path, PathUtil.Comparer).Select(r => (r.Path, (Func<string, string?>)(path => DuplicateRefusal(path, r.KeepPath)))), ownerWindow, progress);
+
+    internal CleanResult RunPhotos(IReadOnlyList<PhotoRemoval> removals, IntPtr ownerWindow, IProgress<string>? progress)
+    {
+        var photoPolicy = largeFilePolicy.WithPhotoFolders();
+        return Recycle(removals.DistinctBy(r => r.Path, PathUtil.Comparer).Select(r => (r.Path, (Func<string, string?>)(path => PhotoRefusal(photoPolicy, path, r)))), ownerWindow, progress);
+    }
 
     private CleanResult Recycle(IEnumerable<(string Path, Func<string, string?> Refusal)> items, IntPtr ownerWindow, IProgress<string>? progress)
     {
@@ -154,14 +174,32 @@ public sealed class FileDeleter(DeletionSafetyPolicy cachePolicy, LargeFilePolic
     private string? DuplicateRefusal(string path, string keepPath)
     {
         if (!largeFilePolicy.IsEligibleForDeletion(path)) return "Skipped for safety.";
+        if (KeeperRefusal(path, keepPath, "copy") is { } refusal) return refusal;
+        return FileContent.SameContent(path, PathUtil.Normalize(keepPath)!) ? null : "It no longer matches the copy Tidy is keeping, so Tidy left it alone.";
+    }
+
+    private static string? PhotoRefusal(LargeFilePolicy photoPolicy, string path, PhotoRemoval removal)
+    {
+        if (!photoPolicy.IsEligibleForDeletion(path)) return "Skipped for safety.";
+        var info = new FileInfo(path);
+        if (info.Length != removal.SizeBytes || info.LastWriteTimeUtc != removal.LastModifiedUtc)
+        {
+            return "It changed since Tidy scanned it, so Tidy left it alone. Scan again to see it as it is now.";
+        }
+        return removal.KeepPath is { } keepPath ? KeeperRefusal(path, keepPath, "file") : null;
+    }
+
+    /// <summary>Why <paramref name="path"/> can't go while <paramref name="keepPath"/> stays, or null when the one kept is safely here.</summary>
+    private static string? KeeperRefusal(string path, string keepPath, string noun)
+    {
         var keep = PathUtil.Normalize(keepPath);
-        if (keep is null || PathUtil.AreSame(path, keep)) return "Tidy couldn't tell which copy stays, so it left this one alone.";
+        if (keep is null || PathUtil.AreSame(path, keep)) return $"Tidy couldn't tell which {noun} stays, so it left this one alone.";
         if (!File.Exists(keep) || (File.GetAttributes(keep) & (FileAttributes.ReparsePoint | FolderSizer.CloudOnly)) != 0)
         {
-            return "The copy Tidy was keeping is no longer on this PC, so it left this one alone.";
+            return $"The {noun} Tidy was keeping is no longer on this PC, so it left this one alone.";
         }
         if (FileIdentity.Of(path) is not { } identity || FileIdentity.Of(keep) is not { } kept) return "It is in use. Close the app using it and try again.";
         if (identity == kept) return "Both names point at the same file, so removing one would free nothing.";
-        return FileContent.SameContent(path, keep) ? null : "It no longer matches the copy Tidy is keeping, so Tidy left it alone.";
+        return null;
     }
 }

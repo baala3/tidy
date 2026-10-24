@@ -8,7 +8,7 @@ namespace Tidy.Core.Safety;
 /// these are personal files, not caches, so they are never part of a one-click clean
 /// and each one is picked by hand.
 /// </summary>
-public sealed class LargeFilePolicy(UserLocations locations)
+public sealed class LargeFilePolicy(UserLocations locations, bool includePhotoFolders = false)
 {
     /// <summary>Managed libraries and project folders the scan never descends into.</summary>
     public static readonly IReadOnlySet<string> ExcludedFolderNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -19,8 +19,19 @@ public sealed class LargeFilePolicy(UserLocations locations)
         // Apps keep their own databases in the personal folders. Pulling one file out breaks them.
         "Outlook Files", "OneNote Notebooks", "Lightroom", "Adobe", "Zoom", "Steam", "My Games", "Saved Games",
         "WindowsPowerShell", "PowerShell", "Visual Studio 2019", "Visual Studio 2022", "Visual Studio 2026",
+    };
+
+    /// <summary>
+    /// Where Windows puts photos and screenshots. Large Files and Duplicates leave them out;
+    /// the photo views, which show every picture before anything is picked, look inside.
+    /// </summary>
+    public static readonly IReadOnlySet<string> PhotoFolderNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
         "Camera Roll", "Screenshots",
     };
+
+    /// <summary>The same bounds, with Camera Roll and Screenshots inside them.</summary>
+    public LargeFilePolicy WithPhotoFolders() => includePhotoFolders ? this : new LargeFilePolicy(locations, includePhotoFolders: true);
 
     public IEnumerable<(string Root, string Label)> ScanRoots() =>
     [
@@ -32,8 +43,9 @@ public sealed class LargeFilePolicy(UserLocations locations)
         (locations.Pictures, "Pictures"),
     ];
 
-    public static bool IsExcludedDirectoryName(string name) =>
+    public bool IsExcludedDirectoryName(string name) =>
         name.StartsWith('.') || name.StartsWith('$') || ExcludedFolderNames.Contains(name) ||
+        (!includePhotoFolders && PhotoFolderNames.Contains(name)) ||
         ProjectArtifactCatalog.ArtifactFolderNames.Contains(name);
 
     /// <summary>
