@@ -6,41 +6,43 @@ using Tidy.Core.SpaceMap;
 
 namespace Tidy.App.ViewModels;
 
-/// <summary>One line of the Space Map's folder tree: an entry, indented by how deep it sits below the folder shown.</summary>
-public sealed partial class SpaceRowViewModel(SpaceNode node, int depth, SpaceLink? link) : ObservableObject
+/// <summary>One line of the Space Map's folder tree, indented by how deep it sits on the drive; also what the details below the treemap show.</summary>
+public sealed partial class SpaceRowViewModel(SpaceNode node, int depth, SpaceLink? link, string? rootName = null) : ObservableObject
 {
-    public const double BarWidth = 56;
-
     public SpaceNode Node { get; } = node;
     public int Depth { get; } = depth;
     public SpaceLink? Link { get; } = link;
 
     [ObservableProperty] public partial bool IsExpanded { get; set; }
 
-    public string Name => DisplayName(Node);
+    public string Name => NameOf(Node);
     public bool CanExpand => Node.IsFolder && Node.HasChildren;
     public Visibility ChevronVisibility => CanExpand ? Visibility.Visible : Visibility.Collapsed;
     public string Chevron => IsExpanded ? "" : "";
     public string ExpandLabel => IsExpanded ? $"Collapse {Name}" : $"Expand {Name}";
-    public Thickness Indent => new(Depth * 20, 0, 0, 0);
+    public Thickness Indent => new(Depth * 16, 0, 0, 0);
     public string Glyph => GlyphFor(Node);
     public bool HasLink => Link is not null;
-    public string LinkText => Link?.Label ?? "";
-    public string LinkTooltip => Link?.Tag == SpaceMapLinks.RecycleBinTag ? "Open the Recycle Bin" : $"Open {Link?.Label} in Tidy";
+    public string LinkActionText => Link?.Tag == SpaceMapLinks.RecycleBinTag ? "Open the Recycle Bin" : $"Open {Link?.Label}";
+    public bool HasPath => Node.Kind != SpaceNodeKind.OtherUsedSpace;
 
     public string SizeText => Node.Flags.HasFlag(SpaceNodeFlags.Unreadable) ? "" : Format.Bytes(Node.AllocatedBytes);
-    public string FilesText => Node.Kind switch
-    {
-        SpaceNodeKind.Folder or SpaceNodeKind.SmallFiles => Node.FileCount.ToString("N0", System.Globalization.CultureInfo.CurrentCulture),
-        SpaceNodeKind.File or SpaceNodeKind.OtherUsedSpace => "",
-        _ => throw new ArgumentOutOfRangeException(nameof(Node)),
-    };
-    public string ModifiedText => Node.LastWriteUtc is { } t && Node.Kind != SpaceNodeKind.OtherUsedSpace ? Format.Age(t, DateTime.UtcNow) : "";
+    /// <summary>Where it is, or what it is when it isn't anywhere.</summary>
+    public string Location => Node.Kind == SpaceNodeKind.OtherUsedSpace ? OtherUsedSpaceExplanation : Node.FullPath;
 
-    /// <summary>Its share of the folder it sits in.</summary>
-    public double Share => Node.Parent is { AllocatedBytes: > 0 } parent ? (double)Node.AllocatedBytes / parent.AllocatedBytes : 0;
-    public double ShareWidth => Math.Max(Share > 0 ? 2 : 0, Share * BarWidth);
-    public string ShareText => Node.Parent is null ? "" : Format.Percent(Share);
+    /// <summary>"12,345 files · 38% of Users · changed 3 days ago", and why its size is what it is.</summary>
+    public string Facts
+    {
+        get
+        {
+            var facts = new List<string>();
+            if (Node.Kind is SpaceNodeKind.Folder or SpaceNodeKind.SmallFiles) facts.Add(Format.Count((int)Math.Min(int.MaxValue, Node.FileCount), "file", "files"));
+            if (Node.Parent is { AllocatedBytes: > 0 } parent) facts.Add($"{Format.Percent((double)Node.AllocatedBytes / parent.AllocatedBytes)} of {NameOf(parent)}");
+            if (Node.LastWriteUtc is { } t && Node.Kind != SpaceNodeKind.OtherUsedSpace) facts.Add("changed " + Format.Age(t, DateTime.UtcNow));
+            if (Note is { Length: > 0 } note) facts.Add(note);
+            return string.Join(" · ", facts);
+        }
+    }
 
     /// <summary>A short note after the name for entries whose size needs explaining.</summary>
     public string Note
@@ -71,6 +73,9 @@ public sealed partial class SpaceRowViewModel(SpaceNode node, int depth, SpaceLi
         OnPropertyChanged(nameof(Chevron));
         OnPropertyChanged(nameof(ExpandLabel));
     }
+
+    /// <summary>The scanned drive goes by its label, "OS (C:)", when the map knows it.</summary>
+    private string NameOf(SpaceNode node) => node.Parent is null && rootName is not null ? rootName : DisplayName(node);
 
     public static string DisplayName(SpaceNode node) => node.Kind switch
     {

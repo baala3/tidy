@@ -29,7 +29,6 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.KeyboardAccelerators>
@@ -75,19 +74,7 @@
             </CheckBox>
         </StackPanel>
 
-        <Grid Grid.Row="2" Margin="0,16,0,8" ColumnSpacing="4" Visibility="{x:Bind Vm.HasMap, Mode=OneWay}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource ColumnHeaderStyle}" Click="OnUp" IsEnabled="{x:Bind Vm.CanGoUp, Mode=OneWay}" Padding="8,6"
-                    ToolTipService.ToolTip="Up one folder (Alt+Up)" AutomationProperties.Name="Up one folder">
-                <FontIcon Glyph="&#xE74A;" FontSize="14" />
-            </Button>
-            <BreadcrumbBar Grid.Column="1" x:Name="Crumbs" ItemsSource="{x:Bind Vm.Crumbs}" ItemClicked="OnCrumbClicked" VerticalAlignment="Center" />
-        </Grid>
-
-        <StackPanel Grid.Row="3">
+        <StackPanel Grid.Row="2" Margin="0,16,0,0">
             <InfoBar IsOpen="{x:Bind Vm.IsProblemOpen, Mode=TwoWay}" Severity="Warning"
                      Message="{x:Bind Vm.Problem, Mode=OneWay}" Margin="0,0,0,8" />
             <InfoBar IsOpen="{x:Bind Vm.IsUnreadableNoteOpen, Mode=TwoWay}" Severity="Informational"
@@ -98,127 +85,134 @@
             </InfoBar>
         </StackPanel>
 
-        <Grid Grid.Row="4" RowSpacing="12" Visibility="{x:Bind Vm.HasMap, Mode=OneWay}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="5*" MinHeight="170" />
-                <RowDefinition Height="6*" MinHeight="180" />
-            </Grid.RowDefinitions>
+        <Grid Grid.Row="3" ColumnSpacing="12" Visibility="{x:Bind Vm.HasMap, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" MinWidth="280" MaxWidth="460" />
+                <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
 
-            <Border Style="{StaticResource CardStyle}" Padding="6">
-                <Grid RowSpacing="6">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <local:SpaceTreemap x:Name="Treemap" />
-                    <StackPanel Grid.Row="1" x:Name="Legend" Orientation="Horizontal" Spacing="16" Margin="4,0,4,2" />
-                </Grid>
-            </Border>
-
-            <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+            <Border Style="{StaticResource CardStyle}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Grid Padding="10,6,14,6" ColumnSpacing="12" BorderBrush="{ThemeResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="116" />
-                            <ColumnDefinition Width="124" />
-                            <ColumnDefinition Width="80" />
-                            <ColumnDefinition Width="100" />
-                        </Grid.ColumnDefinitions>
-                        <Button Style="{StaticResource ColumnHeaderStyle}" Click="OnSortName" Margin="18,0,0,0" AutomationProperties.Name="Sort by name">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="Name" />
-                                <FontIcon Glyph="{x:Bind SortGlyph(Vm.Sort, Vm.SortDescending, 1), Mode=OneWay}" FontSize="10" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="1" Style="{StaticResource ColumnHeaderStyle}" Click="OnSortSize" HorizontalAlignment="Right" AutomationProperties.Name="Sort by size">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="{x:Bind SortGlyph(Vm.Sort, Vm.SortDescending, 0), Mode=OneWay}" FontSize="10" />
-                                <TextBlock Text="Size on disk" />
-                            </StackPanel>
-                        </Button>
-                        <TextBlock Grid.Column="2" Text="Of folder" Style="{StaticResource CaptionSecondaryStyle}" VerticalAlignment="Center" Margin="6,0,0,0" />
-                        <Button Grid.Column="3" Style="{StaticResource ColumnHeaderStyle}" Click="OnSortFiles" HorizontalAlignment="Right" AutomationProperties.Name="Sort by number of files">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="{x:Bind SortGlyph(Vm.Sort, Vm.SortDescending, 2), Mode=OneWay}" FontSize="10" />
-                                <TextBlock Text="Files" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="4" Style="{StaticResource ColumnHeaderStyle}" Click="OnSortModified" HorizontalAlignment="Right" AutomationProperties.Name="Sort by last change">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="{x:Bind SortGlyph(Vm.Sort, Vm.SortDescending, 3), Mode=OneWay}" FontSize="10" />
-                                <TextBlock Text="Changed" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
-
+                    <StackPanel Orientation="Horizontal" Spacing="10" Padding="14,8,8,8" BorderBrush="{ThemeResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+                        <TextBlock Text="Sort by" Style="{StaticResource CaptionSecondaryStyle}" VerticalAlignment="Center" />
+                        <ComboBox x:Name="SortBox" MinWidth="150" SelectionChanged="OnSortChanged" AutomationProperties.Name="Sort folders by">
+                            <x:String>Size</x:String>
+                            <x:String>Name</x:String>
+                            <x:String>Number of files</x:String>
+                            <x:String>Last change</x:String>
+                        </ComboBox>
+                    </StackPanel>
                     <ListView Grid.Row="1" x:Name="Tree" ItemsSource="{x:Bind Vm.Rows}" SelectionMode="Single" SelectionChanged="OnRowSelected"
+                              IsItemClickEnabled="True" ItemClick="OnRowClicked"
                               PreviewKeyDown="OnTreeKeyDown" ItemContainerStyle="{StaticResource TreeRowStyle}" Padding="0,4,0,4"
                               AutomationProperties.Name="Folders and files">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="vm:SpaceRowViewModel">
-                                <Grid ColumnSpacing="12" Background="Transparent" ToolTipService.ToolTip="{x:Bind Tooltip}"
-                                      DoubleTapped="OnRowDoubleTapped" ContextRequested="OnRowContextRequested"
-                                      AutomationProperties.Name="{x:Bind Name}">
+                                <Grid ColumnSpacing="10" Background="Transparent" ToolTipService.ToolTip="{x:Bind Tooltip}"
+                                      ContextRequested="OnRowContextRequested" AutomationProperties.Name="{x:Bind Name}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="116" />
-                                        <ColumnDefinition Width="124" />
-                                        <ColumnDefinition Width="80" />
-                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Grid Margin="{x:Bind Indent}" ColumnSpacing="6">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="22" />
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Button Width="22" Height="22" Padding="0" Background="Transparent" BorderThickness="0" MinWidth="0" MinHeight="0"
                                                 Visibility="{x:Bind ChevronVisibility}" Tag="{x:Bind}" Click="OnChevron" IsTabStop="False"
                                                 AutomationProperties.Name="{x:Bind ExpandLabel, Mode=OneWay}">
                                             <FontIcon Glyph="{x:Bind Chevron, Mode=OneWay}" FontSize="10" Foreground="{ThemeResource TextSecondaryBrush}" />
                                         </Button>
-                                        <FontIcon Grid.Column="1" Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{ThemeResource TextSecondaryBrush}" Margin="2,0,4,0" />
+                                        <FontIcon Grid.Column="1" Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{x:Bind local:SpaceMapPage.GlyphBrush(Link)}" Margin="0,0,2,0" />
                                         <TextBlock Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                                    Foreground="{ThemeResource TextPrimaryBrush}">
                                             <Run Text="{x:Bind Name}" /><Run Text="  " /><Run Text="{x:Bind Note}" Foreground="{ThemeResource TextTertiaryBrush}" FontSize="12" />
                                         </TextBlock>
-                                        <HyperlinkButton Grid.Column="3" Visibility="{x:Bind HasLink}" Tag="{x:Bind}" Click="OnLink" Padding="6,2"
-                                                         FontSize="12" ToolTipService.ToolTip="{x:Bind LinkTooltip}">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="{x:Bind LinkText}" />
-                                                <FontIcon Glyph="&#xE76C;" FontSize="9" />
-                                            </StackPanel>
-                                        </HyperlinkButton>
                                     </Grid>
-                                    <TextBlock Grid.Column="1" Text="{x:Bind SizeText}" Style="{StaticResource SizeTextStyle}" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="6,0,0,0">
-                                        <Grid Width="56" Height="6" CornerRadius="3" Background="{ThemeResource FillSecondaryBrush}">
-                                            <Border Width="{x:Bind ShareWidth}" HorizontalAlignment="Left" CornerRadius="3" Background="{ThemeResource TextTertiaryBrush}" />
-                                        </Grid>
-                                        <TextBlock Text="{x:Bind ShareText}" Style="{StaticResource CaptionSecondaryStyle}" Width="48" TextAlignment="Right"
-                                                   Typography.NumeralAlignment="Tabular" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="3" Text="{x:Bind FilesText}" Style="{StaticResource CaptionSecondaryStyle}" HorizontalAlignment="Right"
-                                               VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
-                                    <TextBlock Grid.Column="4" Text="{x:Bind ModifiedText}" Style="{StaticResource CaptionSecondaryStyle}" HorizontalAlignment="Right"
-                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind SizeText}" Style="{StaticResource CaptionSecondaryStyle}" VerticalAlignment="Center"
+                                               Typography.NumeralAlignment="Tabular" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                    <TextBlock Grid.Row="1" Text="This folder is empty." Style="{StaticResource SecondaryTextStyle}" HorizontalAlignment="Center"
-                               Margin="0,32,0,0" Visibility="{x:Bind IsZero(Vm.Rows.Count), Mode=OneWay}" />
                 </Grid>
             </Border>
+
+            <Grid Grid.Column="1" RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="80" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Style="{StaticResource CardStyle}" Padding="6">
+                    <Grid RowSpacing="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid ColumnSpacing="4" Margin="0,0,8,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Style="{StaticResource ColumnHeaderStyle}" Click="OnUp" IsEnabled="{x:Bind Vm.CanGoUp, Mode=OneWay}" Padding="8,6"
+                                    ToolTipService.ToolTip="Up one folder (Alt+Up)" AutomationProperties.Name="Up one folder">
+                                <FontIcon Glyph="&#xE74A;" FontSize="14" />
+                            </Button>
+                            <BreadcrumbBar Grid.Column="1" x:Name="Crumbs" ItemsSource="{x:Bind Vm.Crumbs}" ItemClicked="OnCrumbClicked" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind Vm.CurrentSize, Mode=OneWay}" Style="{StaticResource CaptionSecondaryStyle}" VerticalAlignment="Center" />
+                        </Grid>
+                        <local:SpaceTreemap Grid.Row="1" x:Name="Treemap" />
+                        <StackPanel Grid.Row="2" x:Name="Legend" Orientation="Horizontal" Spacing="16" Margin="4,0,4,2" />
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16,12" SizeChanged="OnDetailsSizeChanged">
+                    <Grid ColumnSpacing="16" RowSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}">
+                                <Run Text="{x:Bind Vm.Details.Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{x:Bind Vm.Details.SizeText, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="{x:Bind Vm.Details.Location, Mode=OneWay}" Style="{StaticResource CaptionSecondaryStyle}" TextTrimming="CharacterEllipsis"
+                                       TextWrapping="NoWrap" IsTextSelectionEnabled="True" />
+                            <TextBlock Text="{x:Bind Vm.Details.Facts, Mode=OneWay}" Style="{StaticResource CaptionSecondaryStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" x:Name="DetailsActions" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="{x:Bind Vm.Details.LinkActionText, Mode=OneWay}" Click="OnDetailsLink"
+                                    Visibility="{x:Bind Vm.Details.HasLink, Mode=OneWay, FallbackValue=Collapsed}" />
+                            <Button Click="OnDetailsExplorer" Visibility="{x:Bind Vm.Details.HasPath, Mode=OneWay, FallbackValue=Collapsed}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE8B7;" FontSize="14" />
+                                    <TextBlock Text="Show in File Explorer" />
+                                </StackPanel>
+                            </Button>
+                            <Button Click="OnDetailsCopy" Visibility="{x:Bind Vm.Details.HasPath, Mode=OneWay, FallbackValue=Collapsed}"
+                                    ToolTipService.ToolTip="Copy path" AutomationProperties.Name="Copy path">
+                                <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
 
-        <StackPanel Grid.Row="2" Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" Width="380"
+        <StackPanel Grid.Row="2" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" Width="380"
                     Visibility="{x:Bind Vm.IsScanning, Mode=OneWay}">
             <ProgressRing IsActive="{x:Bind Vm.IsScanning, Mode=OneWay}" Width="32" Height="32" Visibility="{x:Bind Collapsed(Vm.IsProgressKnown), Mode=OneWay}" />
             <ProgressBar Value="{x:Bind Vm.ProgressValue, Mode=OneWay}" Maximum="100" Visibility="{x:Bind Vm.IsProgressKnown, Mode=OneWay}" />
@@ -226,7 +220,7 @@
                        TextAlignment="Center" TextWrapping="Wrap" />
         </StackPanel>
 
-        <StackPanel Grid.Row="2" Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="460"
+        <StackPanel Grid.Row="2" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="460"
                     Visibility="{x:Bind Vm.IsEmpty, Mode=OneWay}">
             <FontIcon Glyph="&#xE9D2;" FontSize="32" Foreground="{ThemeResource TextSecondaryBrush}" Margin="0,0,0,8" />
             <TextBlock Text="See where the space went" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center"

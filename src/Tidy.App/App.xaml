@@ -55,9 +55,7 @@
                     <SolidColorBrush x:Key="ChartLargeFilesTileBrush" Color="#D18F00" />
                     <SolidColorBrush x:Key="ChartEverythingElseBrush" Color="#8C8983" />
                     <SolidColorBrush x:Key="ChartFreeSpaceBrush" Color="#DAD7D2" />
-                    <SolidColorBrush x:Key="SpaceMapGroupBrush" Color="#EFECE7" />
                     <SolidColorBrush x:Key="SpaceMapFolderBrush" Color="#E2DED7" />
-                    <SolidColorBrush x:Key="SpaceMapNestedFolderBrush" Color="#DCD7CF" />
                     <SolidColorBrush x:Key="SpaceMapFileBrush" Color="#D2CDC5" />
                     <SolidColorBrush x:Key="SpaceMapOtherBrush" Color="#E9E6E1" />
                     <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
@@ -110,9 +108,7 @@
                     <SolidColorBrush x:Key="ChartLargeFilesTileBrush" Color="#D99A0B" />
                     <SolidColorBrush x:Key="ChartEverythingElseBrush" Color="#A8A49D" />
                     <SolidColorBrush x:Key="ChartFreeSpaceBrush" Color="#4E4B47" />
-                    <SolidColorBrush x:Key="SpaceMapGroupBrush" Color="#252422" />
                     <SolidColorBrush x:Key="SpaceMapFolderBrush" Color="#33312E" />
-                    <SolidColorBrush x:Key="SpaceMapNestedFolderBrush" Color="#3A3835" />
                     <SolidColorBrush x:Key="SpaceMapFileBrush" Color="#44413D" />
                     <SolidColorBrush x:Key="SpaceMapOtherBrush" Color="#2B2A28" />
                     <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
