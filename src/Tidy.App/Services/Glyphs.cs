@@ -6,6 +6,7 @@ namespace Tidy.App.Services;
 public static class Glyphs
 {
     public const string Overview = "\uE80F";
+    public const string SpaceMap = "\uE9D2";
     public const string AppCaches = "\uE7B8";
     public const string DevTools = "\uE943";
     public const string LargeFiles = "\uE8A5";

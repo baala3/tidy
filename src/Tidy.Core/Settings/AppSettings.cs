@@ -42,6 +42,9 @@ public sealed class AppSettings
     /// <summary>How alike photos must look for Similar Photos and Messaging Apps to group them.</summary>
     public PhotoSimilarity PhotoSimilarity { get; set; } = PhotoSimilarity.Strict;
 
+    /// <summary>Map whole NTFS drives by reading their file table, which asks for administrator permission each time.</summary>
+    public bool SpaceMapFastScan { get; set; }
+
     /// <summary>Either needs Tidy's scheduled task, which runs <c>Tidy.exe --background</c> once an hour.</summary>
     [JsonIgnore]
     public bool NeedsBackgroundTask => AutoClean != CleanSchedule.Off || LowSpaceAlerts;

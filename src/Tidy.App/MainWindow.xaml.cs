@@ -18,6 +18,7 @@ public sealed partial class MainWindow : Window
     private static readonly Dictionary<string, (Type Page, object? Parameter)> Pages = new()
     {
         ["overview"] = (typeof(OverviewPage), null),
+        ["spacemap"] = (typeof(SpaceMapPage), null),
         ["caches"] = (typeof(CleanPage), ScanCategory.AppCaches),
         ["dev"] = (typeof(CleanPage), ScanCategory.DevTools),
         ["large"] = (typeof(LargeFilesPage), null),
