@@ -39,6 +39,11 @@
                         <FontIcon Glyph="&#xE80F;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Tag="spacemap" Content="Space Map">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE9D2;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItemHeader Content="Clean" />
                 <NavigationViewItem Tag="caches" AutomationProperties.Name="App Caches">
                     <NavigationViewItem.Icon>

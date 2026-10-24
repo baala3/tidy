@@ -93,8 +93,8 @@ public sealed partial class OverviewPage : Page
         }
         var others = new List<Segment>
         {
-            new("else", "Everything else", "Windows, your documents and photos, and files Tidy doesn't sort",
-                everythingElse, "ChartEverythingElseBrush", "ChartEverythingElseBrush", Glyphs.Ellipsis, null, false),
+            new("else", "Everything else", "Windows, your documents and photos, and files Tidy doesn't sort. The Space Map shows them all.",
+                everythingElse, "ChartEverythingElseBrush", "ChartEverythingElseBrush", Glyphs.Ellipsis, "spacemap", false),
             new("free", "Free", "Available for new files", disk.FreeBytes, "ChartFreeSpaceBrush", "", "", null, false),
         };
 

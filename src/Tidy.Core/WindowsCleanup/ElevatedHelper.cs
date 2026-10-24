@@ -4,34 +4,51 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
 using Tidy.Core.Catalog;
+using Tidy.Core.SpaceMap;
 
 namespace Tidy.Core.WindowsCleanup;
 
 /// <summary>
 /// The part of Tidy that runs with administrator rights: <c>Tidy.exe --elevated</c>, started
 /// with a UAC prompt for one job. It only measures or runs the Disk Cleanup handlers named in
-/// catalog.json, never anything else, and reports back over a pipe the app that started it
-/// owns. It takes no paths from anyone.
+/// catalog.json, or reads one drive's file table for the Space Map, never anything else, and
+/// reports back over a pipe the app that started it owns. The only path it takes is a drive
+/// letter, and it never changes anything on that drive.
 /// </summary>
 public static class ElevatedHelper
 {
     public const string Argument = "--elevated";
     public const string Measure = "measure";
     public const string Clean = "clean";
+    public const string Map = "map";
 
-    /// <summary><c>&lt;pipe&gt; &lt;parent pid&gt; measure|clean &lt;handler key&gt;...</c>. Returns the exit code.</summary>
+    /// <summary>Maps a drive for the <see cref="Map"/> job. Tests swap it for one that needs no administrator rights.</summary>
+    public static Func<string, IProgress<SpaceScanProgress>, CancellationToken, SpaceMapResult> MapDrive { get; set; } = FileTable.Scan;
+
+    /// <summary>
+    /// <c>&lt;pipe&gt; &lt;parent pid&gt; measure|clean &lt;handler key&gt;...</c>, or
+    /// <c>&lt;pipe&gt; &lt;parent pid&gt; map &lt;drive letter&gt;:</c>. Returns the exit code.
+    /// </summary>
     public static int Run(IReadOnlyList<string> args, ICleanupHandlers handlers)
     {
-        if (args.Count < 4 || !int.TryParse(args[1], out var parent) || args[2] is not (Measure or Clean)) return 2;
-        var allowed = CleanupCatalog.Default.WindowsCleanup.Select(e => e.Key).ToHashSet(StringComparer.Ordinal);
-        var keys = args.Skip(3).ToList();
-        if (!keys.All(allowed.Contains)) return 3;
+        if (args.Count < 4 || !int.TryParse(args[1], out var parent) || args[2] is not (Measure or Clean or Map)) return 2;
+        if (args[2] == Map)
+        {
+            if (args.Count != 4 || args[3] is not [var letter, ':'] || !char.IsAsciiLetter(letter)) return 3;
+        }
+        else
+        {
+            var allowed = CleanupCatalog.Default.WindowsCleanup.Select(e => e.Key).ToHashSet(StringComparer.Ordinal);
+            if (!args.Skip(3).All(allowed.Contains)) return 3;
+        }
 
         // Identification only: whoever owns the pipe learns who connected, but can't act as this process.
         using var pipe = new NamedPipeClientStream(".", args[0], PipeDirection.Out, PipeOptions.None, TokenImpersonationLevel.Identification);
         pipe.Connect(TimeSpan.FromSeconds(30));
         // The name was on the command line; make sure it's the app that started this that's listening.
         if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var server) || server != parent) return 4;
+        if (args[2] == Map) return SendMap(pipe, args[3] + @"\");
+        var keys = args.Skip(3).ToList();
 
         using var writer = new StreamWriter(pipe) { AutoFlush = true };
         void Send(ElevatedMessage message) => writer.WriteLine(JsonSerializer.Serialize(message, ElevatedJsonContext.Default.ElevatedMessage));
@@ -53,6 +70,62 @@ public static class ElevatedHelper
         return 0;
     }
 
+    /// <summary>Frames of the map job's reply: progress while it reads, then the map or why it failed.</summary>
+    public enum MapFrame : byte
+    {
+        Progress = 1,
+        Result = 2,
+        Error = 3,
+    }
+
+    private static int SendMap(Stream pipe, string drive)
+    {
+        using var writer = new BinaryWriter(new BufferedStream(pipe, 1 << 16));
+        var gate = new Lock();
+        void Report(SpaceScanProgress p)
+        {
+            lock (gate)
+            {
+                writer.Write((byte)MapFrame.Progress);
+                writer.Write(p.Files);
+                writer.Write(p.Fraction ?? 0);
+                writer.Flush();
+            }
+        }
+        try
+        {
+            var map = MapDrive(drive, new SynchronousProgress(Report), CancellationToken.None);
+            lock (gate)
+            {
+                writer.Write((byte)MapFrame.Result);
+                SpaceMapFormat.Write(writer, map);
+            }
+            return 0;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // The app went away, or the drive couldn't be read; say why if anyone is listening.
+            try
+            {
+                lock (gate)
+                {
+                    writer.Write((byte)MapFrame.Error);
+                    writer.Write(e.Message);
+                }
+            }
+            catch (IOException)
+            {
+            }
+            return 5;
+        }
+    }
+
+    /// <summary>Reports on the reading thread; <see cref="Progress{T}"/> would post to a pool thread and could reorder frames.</summary>
+    private sealed class SynchronousProgress(Action<SpaceScanProgress> report) : IProgress<SpaceScanProgress>
+    {
+        public void Report(SpaceScanProgress value) => report(value);
+    }
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out int processId);
 }
@@ -71,7 +144,18 @@ public static class ElevatedSession
     /// <summary>Starts the helper; by default Tidy itself, elevated through UAC. Tests run it in-process.</summary>
     public static Func<string, Task<Launched>> Launch { get; set; } = LaunchElevated;
 
-    public static async Task<Outcome> RunAsync(string job, IReadOnlyList<string> keys, Action<ElevatedMessage> onMessage, CancellationToken cancellation = default)
+    public static Task<Outcome> RunAsync(string job, IReadOnlyList<string> keys, Action<ElevatedMessage> onMessage, CancellationToken cancellation = default) =>
+        RunAsync(job, keys, async (pipe, cancel) =>
+        {
+            using var reader = new StreamReader(pipe);
+            while (await reader.ReadLineAsync(cancel) is { } line)
+            {
+                if (JsonSerializer.Deserialize(line, ElevatedJsonContext.Default.ElevatedMessage) is { } message) onMessage(message);
+            }
+        }, cancellation);
+
+    /// <summary>Runs a job and hands <paramref name="read"/> what the helper sends, as it arrives.</summary>
+    public static async Task<Outcome> RunAsync(string job, IReadOnlyList<string> keys, Func<Stream, CancellationToken, Task> read, CancellationToken cancellation = default)
     {
         var name = "tidy-" + Guid.NewGuid().ToString("N");
         using var pipe = NamedPipeServerStreamAcl.Create(name, PipeDirection.In, 1, PipeTransmissionMode.Byte,
@@ -85,12 +169,7 @@ public static class ElevatedSession
         var first = await Task.WhenAny(connected, launched.Exited, Task.Delay(TimeSpan.FromMinutes(2), cancellation));
         if (first != connected) return new Outcome(false, "Tidy's administrator helper stopped before it could start.");
         await connected;
-
-        using var reader = new StreamReader(pipe);
-        while (await reader.ReadLineAsync(cancellation) is { } line)
-        {
-            if (JsonSerializer.Deserialize(line, ElevatedJsonContext.Default.ElevatedMessage) is { } message) onMessage(message);
-        }
+        await read(pipe, cancellation);
         return new Outcome(true, null);
     }
 
@@ -131,5 +210,50 @@ public static class ElevatedSession
             await process.WaitForExitAsync();
             return process.ExitCode;
         }
+    }
+}
+
+/// <summary>The fast Space Map scan: the elevated helper reads a drive's file table and sends the map back.</summary>
+public static class ElevatedMap
+{
+    public sealed record Outcome(SpaceMapResult? Map, string? Problem);
+
+    /// <summary>Asks Windows for administrator permission once, then maps the drive at <paramref name="root"/>.</summary>
+    public static async Task<Outcome> ScanAsync(string root, IProgress<SpaceScanProgress>? progress, CancellationToken cancellation)
+    {
+        SpaceMapResult? map = null;
+        string? problem = null;
+        var outcome = await ElevatedSession.RunAsync(ElevatedHelper.Map, [root[..2]], (pipe, cancel) => Task.Run(() =>
+        {
+            using var reader = new BinaryReader(pipe);
+            try
+            {
+                while (true)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    switch ((ElevatedHelper.MapFrame)reader.ReadByte())
+                    {
+                        case ElevatedHelper.MapFrame.Progress:
+                            var records = reader.ReadInt64();
+                            var fraction = reader.ReadDouble();
+                            progress?.Report(new SpaceScanProgress(records, 0, 0, fraction));
+                            break;
+                        case ElevatedHelper.MapFrame.Result:
+                            map = SpaceMapFormat.Read(reader);
+                            return;
+                        case ElevatedHelper.MapFrame.Error:
+                            problem = reader.ReadString();
+                            return;
+                        default:
+                            throw new InvalidDataException("The administrator helper sent something Tidy doesn't understand.");
+                    }
+                }
+            }
+            catch (EndOfStreamException)
+            {
+                problem = "Tidy's administrator helper stopped before it finished.";
+            }
+        }, cancel), cancellation);
+        return outcome.Started ? new Outcome(map, map is null ? problem ?? "Tidy's administrator helper stopped before it finished." : null) : new Outcome(null, outcome.Problem);
     }
 }

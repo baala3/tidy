@@ -119,6 +119,17 @@ Tidy runs on Windows 10 (version 2004) and Windows 11, on x64 and Arm64.
   <img src="docs/screenshots/apps-light.png" width="760" alt="Apps: installed apps with when each was last opened, and preinstalled extras tagged">
 </picture>
 
+## Space Map
+
+- Scans any drive, including other internal and external drives, or any folder, and shows where the space went.
+- A treemap of the folder you're looking at, and a folder tree below it you can sort by size, name, number of files or last change.
+  Double-click a folder, or press Enter, to look inside it.
+- Sizes are what files take on disk, so a file that lives only in OneDrive counts as nothing, and a file with several names (hard links) is counted once.
+- Things another page of Tidy knows, like a cache, an old project, a WSL disk or an app, take that page's color and link to it.
+  The Space Map itself only shows: you can open an item in File Explorer or copy its path, and nothing is removed from here.
+- The normal scan needs no special rights, so folders Windows won't let you open are counted as other used space.
+  Fast scan reads an NTFS drive's file table directly, the way WizTree does: it takes a second or two on a full drive and sees every folder, and Windows asks for administrator permission each time.
+
 ## Automatic cleaning
 
 - In Settings, Tidy can clean caches by itself every week or every month. It is off until you turn it on.
@@ -137,6 +148,7 @@ Tidy deletes files, so it is built to be sure rather than thorough.
 - Anything behind a link or junction is refused, and so are credential stores and password managers.
 - Files go to the Recycle Bin. If the Recycle Bin is off for a drive, or an item is too big for it, Tidy leaves the item alone rather than delete it for good.
 - The Windows page is the exception, and says so: Windows' own Disk Cleanup removes those files, they can't go to the Recycle Bin, and Windows asks for administrator permission each time.
+- The Space Map's fast scan also runs with administrator permission, and only reads: it opens the drive for reading and takes nothing but a drive letter.
 - An automatic clean takes only what is marked Safe to Clean, and nothing runs in the background unless you turn it on.
 - Tidy collects no data.
   Its one network request asks GitHub for the latest release, when it opens and once a day, and sends nothing about your PC.

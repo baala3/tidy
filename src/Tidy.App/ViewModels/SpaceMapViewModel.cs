@@ -1,0 +1,410 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Tidy.App.Services;
+using Tidy.Core.Platform;
+using Tidy.Core.SpaceMap;
+using Tidy.Core.WindowsCleanup;
+
+namespace Tidy.App.ViewModels;
+
+/// <summary>A drive or folder the Space Map can scan.</summary>
+public sealed record SpaceTarget(string Path, string Label, bool IsDrive, bool IsNtfs)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>One step of the path to the folder shown.</summary>
+public sealed record SpaceCrumb(SpaceNode Node, string Text)
+{
+    public override string ToString() => Text;
+}
+
+public enum SpaceSort
+{
+    Size,
+    Name,
+    Files,
+    Modified,
+}
+
+/// <summary>
+/// Where the space went on any drive or folder: a treemap of the folder being looked at, and
+/// a tree below it that opens folder by folder. It only shows; anything Tidy can clean links
+/// to the page that cleans it.
+/// </summary>
+public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
+{
+    private readonly AppState _state;
+    private readonly HashSet<SpaceNode> _expanded = [];
+    private CancellationTokenSource? _scan;
+    private SpaceMapLinks? _links;
+
+    public SpaceMapViewModel(AppState state)
+    {
+        _state = state;
+        // What other pages found changes which entries link where.
+        _state.TotalsChanged += (_, _) =>
+        {
+            _links = null;
+            OnPropertyChanged(nameof(Links));
+            if (Map is not null) Rebuild();
+        };
+        RefreshTargets();
+    }
+
+    public void Dispose() => _scan?.Dispose();
+
+    public ObservableCollection<SpaceTarget> Targets { get; } = [];
+    public BulkObservableCollection<SpaceRowViewModel> Rows { get; } = [];
+    public ObservableCollection<SpaceCrumb> Crumbs { get; } = [];
+
+    [ObservableProperty] public partial SpaceTarget? Target { get; set; }
+    [ObservableProperty] public partial SpaceMapResult? Map { get; private set; }
+    /// <summary>The folder the treemap and tree show.</summary>
+    [ObservableProperty] public partial SpaceNode? Current { get; private set; }
+    [ObservableProperty] public partial SpaceNode? Selected { get; private set; }
+    [ObservableProperty] public partial bool IsScanning { get; private set; }
+    [ObservableProperty] public partial string ProgressText { get; private set; } = "";
+    [ObservableProperty] public partial double ProgressValue { get; private set; }
+    [ObservableProperty] public partial bool IsProgressKnown { get; private set; }
+    [ObservableProperty] public partial SpaceSort Sort { get; private set; } = SpaceSort.Size;
+    [ObservableProperty] public partial bool SortDescending { get; private set; } = true;
+    [ObservableProperty] public partial bool IsProblemOpen { get; set; }
+    [ObservableProperty] public partial string Problem { get; private set; } = "";
+    [ObservableProperty] public partial bool IsUnreadableNoteOpen { get; set; }
+
+    public bool FastScan
+    {
+        get => _state.Settings.SpaceMapFastScan;
+        set
+        {
+            if (_state.Settings.SpaceMapFastScan == value) return;
+            _state.Settings.SpaceMapFastScan = value;
+            _state.SaveSettings();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(WillAskForPermission));
+        }
+    }
+
+    public SpaceMapLinks Links => _links ??= SpaceMapLinks.From(_state);
+
+    /// <summary>A fast scan reads a whole NTFS drive's file table; a folder or another kind of drive is listed folder by folder.</summary>
+    public bool CanFastScan => Target is { IsDrive: true, IsNtfs: true };
+    public bool WillAskForPermission => FastScan && CanFastScan;
+    public bool HasMap => Map is not null && !IsScanning;
+    public bool IsEmpty => Map is null && !IsScanning;
+    public bool CanGoUp => Current?.Parent is not null && !IsScanning;
+    public string ScanButtonText => IsScanning ? "Stop" : "Scan";
+
+    public string Summary
+    {
+        get
+        {
+            if (IsScanning) return "Scanning…";
+            if (Map is not { } map) return "See what takes up space on any drive or folder";
+            var root = map.Root;
+            var where = Target is { IsDrive: true } drive ? $"used on {drive.Path[..2]}" : $"in {root.Name}";
+            var counts = $"{Format.Count(Clamp(root.FileCount), "file", "files")} in {Format.Count(Clamp(root.FolderCount), "folder", "folders")}";
+            var how = map.Method == SpaceScanMethod.FileTable ? "fast scan" : "scanned";
+            return $"{Format.Bytes(root.AllocatedBytes)} {where} · {counts} · {how} in {Seconds(map.Elapsed)}";
+        }
+    }
+
+    public string UnreadableNote
+    {
+        get
+        {
+            if (Map is not { UnreadableFolders: > 0 } map) return "";
+            var folders = Format.Count(map.UnreadableFolders, "folder", "folders");
+            var other = map.Root.Children.FirstOrDefault(c => c.Kind == SpaceNodeKind.OtherUsedSpace);
+            var missing = other is null ? "" : $", so {Format.Bytes(other.AllocatedBytes)} of used space isn't in any folder";
+            return CanFastScan
+                ? $"Windows didn't let Tidy open {folders} without administrator permission{missing}. A fast scan reads them all."
+                : $"Windows didn't let Tidy open {folders}{missing}.";
+        }
+    }
+
+    // MARK: Targets
+
+    /// <summary>Fixed and removable drives that are ready, the one holding the user's profile first.</summary>
+    public void RefreshTargets()
+    {
+        var chosen = Targets.Where(t => !t.IsDrive).ToList();
+        var profileDrive = Path.GetPathRoot(_state.Locations.Home) ?? @"C:\";
+        var drives = DriveInfo.GetDrives()
+            .Where(d => d.DriveType is DriveType.Fixed or DriveType.Removable && d.IsReady)
+            .OrderBy(d => !PathUtil.AreSame(d.Name, profileDrive))
+            .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(DriveTarget)
+            .OfType<SpaceTarget>();
+        var previous = Target;
+        Targets.Clear();
+        foreach (var target in drives.Concat(chosen)) Targets.Add(target);
+        Target = Targets.FirstOrDefault(t => previous is not null && PathUtil.AreSame(t.Path, previous.Path)) ?? Targets.FirstOrDefault();
+    }
+
+    private static SpaceTarget? DriveTarget(DriveInfo drive)
+    {
+        try
+        {
+            var letter = drive.Name[..2];
+            var label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? (drive.DriveType == DriveType.Removable ? "USB Drive" : "Local Disk") : drive.VolumeLabel;
+            var used = Format.Bytes(drive.TotalSize - drive.TotalFreeSpace);
+            return new SpaceTarget(drive.Name, $"{label} ({letter}) · {used} used", true, string.Equals(drive.DriveFormat, "NTFS", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Adds a folder the user picked and makes it the target. False for one that isn't on a drive of this PC.</summary>
+    public bool UseFolder(string folder)
+    {
+        if (PathUtil.Normalize(folder) is not { } path)
+        {
+            ShowProblem("The Space Map shows folders on this PC's own drives. That folder is on a network share or another computer.");
+            return false;
+        }
+        var existing = Targets.FirstOrDefault(t => PathUtil.AreSame(t.Path, path));
+        if (existing is null)
+        {
+            existing = new SpaceTarget(path, path, false, false);
+            Targets.Add(existing);
+        }
+        Target = existing;
+        return true;
+    }
+
+    partial void OnTargetChanged(SpaceTarget? value)
+    {
+        OnPropertyChanged(nameof(CanFastScan));
+        OnPropertyChanged(nameof(WillAskForPermission));
+    }
+
+    // MARK: Scanning
+
+    public void StartAutomatically()
+    {
+        // The first visit maps the profile drive, unless that would pop up a permission prompt unasked.
+        if (Map is null && !IsScanning && !WillAskForPermission) _ = ScanAsync();
+    }
+
+    public void Stop() => _scan?.Cancel();
+
+    public async Task ScanAsync()
+    {
+        if (Target is not { } target || IsScanning) return;
+        _scan?.Dispose();
+        _scan = new CancellationTokenSource();
+        var cancel = _scan.Token;
+        var fast = WillAskForPermission;
+        IsProblemOpen = false;
+        IsUnreadableNoteOpen = false;
+        // Let the last map go before building the next; a big drive's map takes a lot of memory.
+        Map = null;
+        Current = null;
+        Selected = null;
+        _expanded.Clear();
+        Rows.ReplaceAll([]);
+        Crumbs.Clear();
+        IsScanning = true;
+        ProgressValue = 0;
+        IsProgressKnown = false;
+        ProgressText = fast ? "Waiting for permission…" : $"Scanning {Where(target)}…";
+        RaiseDerived();
+
+        long driveUsed = 0;
+        if (target.IsDrive)
+        {
+            try
+            {
+                driveUsed = DiskUsage.For(target.Path).UsedBytes;
+            }
+            catch (IOException)
+            {
+            }
+        }
+        var progress = new Progress<SpaceScanProgress>(p =>
+        {
+            if (cancel.IsCancellationRequested) return;
+            if (p.Fraction is { } fraction)
+            {
+                ProgressText = $"Reading {Where(target)}'s file table… {Format.Percent(fraction)}";
+                IsProgressKnown = true;
+                ProgressValue = fraction * 100;
+                return;
+            }
+            ProgressText = $"Scanning {Where(target)} · {Format.Count(Clamp(p.Files), "file", "files")} · {Format.Bytes(p.AllocatedBytes)}";
+            IsProgressKnown = driveUsed > 0;
+            ProgressValue = driveUsed > 0 ? Math.Min(100, 100.0 * p.AllocatedBytes / driveUsed) : 0;
+        });
+
+        try
+        {
+            SpaceMapResult? map;
+            if (fast)
+            {
+                var outcome = await ElevatedMap.ScanAsync(target.Path, progress, cancel);
+                map = outcome.Map;
+                if (map is null && !cancel.IsCancellationRequested) ShowProblem(outcome.Problem ?? "The fast scan didn't finish.");
+            }
+            else
+            {
+                map = await Task.Run(() => new FolderScanner().Scan(target.Path, progress, cancel), cancel);
+            }
+            if (map is null || cancel.IsCancellationRequested) return;
+            if (target.IsDrive && driveUsed > 0) SpaceMapResult.AddOtherUsedSpace(map.Root, driveUsed);
+            Map = map;
+            Open(map.Root);
+            IsUnreadableNoteOpen = map.UnreadableFolders > 0;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            ShowProblem(e.Message);
+        }
+        finally
+        {
+            IsScanning = false;
+            ProgressText = "";
+            RaiseDerived();
+        }
+    }
+
+    private void ShowProblem(string problem)
+    {
+        Problem = problem;
+        IsProblemOpen = true;
+    }
+
+    /// <summary>"Local Disk (C:)" for a drive, the full path for a folder.</summary>
+    private string RootName(SpaceNode root) =>
+        Target is { IsDrive: true } drive && PathUtil.AreSame(drive.Path, root.Name) ? drive.Label.Split(" · ")[0] : root.Name;
+
+    private static string Where(SpaceTarget target) => target.IsDrive ? target.Path[..2] : Path.GetFileName(target.Path);
+
+    // MARK: Navigation
+
+    /// <summary>Shows <paramref name="folder"/> in the treemap and at the top of the tree.</summary>
+    public void Open(SpaceNode folder)
+    {
+        if (!folder.IsFolder) return;
+        Current = folder;
+        Selected = null;
+        Crumbs.Clear();
+        foreach (var node in folder.Ancestry()) Crumbs.Add(new SpaceCrumb(node, node.Parent is null ? RootName(node) : node.Name));
+        Rebuild();
+        RaiseDerived();
+    }
+
+    public void GoUp()
+    {
+        if (Current?.Parent is { } parent)
+        {
+            var from = Current;
+            Open(parent);
+            Select(from);
+        }
+    }
+
+    /// <summary>Selects an entry, opening the folders above it in the tree so its row shows.</summary>
+    public void Select(SpaceNode? node)
+    {
+        if (node is not null && Current is not null && node.IsSameOrUnder(Current) && node != Current)
+        {
+            var changed = false;
+            for (var parent = node.Parent; parent is not null && parent != Current; parent = parent.Parent) changed |= _expanded.Add(parent);
+            if (changed) Rebuild();
+        }
+        Selected = node;
+    }
+
+    public void Toggle(SpaceRowViewModel row) => SetExpanded(row, !row.IsExpanded);
+
+    /// <summary>Opens or closes a row in place, so the list keeps its scroll position.</summary>
+    public void SetExpanded(SpaceRowViewModel row, bool expand)
+    {
+        if (!row.CanExpand || row.IsExpanded == expand) return;
+        var index = Rows.IndexOf(row);
+        if (index < 0) return;
+        row.IsExpanded = expand;
+        if (expand)
+        {
+            _expanded.Add(row.Node);
+            var below = new List<SpaceRowViewModel>();
+            AddRows(below, row.Node, row.Depth + 1);
+            for (var i = 0; i < below.Count; i++) Rows.Insert(index + 1 + i, below[i]);
+        }
+        else
+        {
+            _expanded.Remove(row.Node);
+            while (index + 1 < Rows.Count && Rows[index + 1].Depth > row.Depth) Rows.RemoveAt(index + 1);
+        }
+    }
+
+    public void SortBy(SpaceSort sort)
+    {
+        // Sizes and dates read best largest and newest first; names from A.
+        SortDescending = Sort == sort ? !SortDescending : sort is not SpaceSort.Name;
+        Sort = sort;
+        Rebuild();
+    }
+
+    public SpaceLink? LinkOf(SpaceNode node) => node.Kind is SpaceNodeKind.Folder or SpaceNodeKind.File ? Links.For(node.FullPath) : null;
+
+    public static void Follow(SpaceLink link)
+    {
+        if (link.Tag == SpaceMapLinks.RecycleBinTag) Shell.OpenRecycleBin();
+        else App.Window.NavigateTo(link.Tag);
+    }
+
+    private void Rebuild()
+    {
+        var rows = new List<SpaceRowViewModel>();
+        if (Current is not null) AddRows(rows, Current, 0);
+        Rows.ReplaceAll(rows);
+    }
+
+    private void AddRows(List<SpaceRowViewModel> rows, SpaceNode folder, int depth)
+    {
+        foreach (var child in Sorted(folder.Children))
+        {
+            var row = new SpaceRowViewModel(child, depth, LinkOf(child)) { IsExpanded = _expanded.Contains(child) && child.HasChildren };
+            rows.Add(row);
+            if (row.IsExpanded) AddRows(rows, child, depth + 1);
+        }
+    }
+
+    /// <summary>Children in the chosen order; the space no folder accounts for always comes last.</summary>
+    public IEnumerable<SpaceNode> Sorted(IEnumerable<SpaceNode> children)
+    {
+        var ordered = Sort switch
+        {
+            SpaceSort.Size => children.OrderBy(c => c.AllocatedBytes),
+            SpaceSort.Name => children.OrderBy(SpaceRowViewModel.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            SpaceSort.Files => children.OrderBy(c => c.FileCount),
+            SpaceSort.Modified => children.OrderBy(c => c.LastWriteTicks),
+            _ => throw new InvalidOperationException($"Unknown sort {Sort}."),
+        };
+        var sorted = SortDescending ? ordered.Reverse() : ordered;
+        return sorted.OrderBy(c => c.Kind == SpaceNodeKind.OtherUsedSpace);
+    }
+
+    private static int Clamp(long count) => (int)Math.Min(int.MaxValue, count);
+
+    private static string Seconds(TimeSpan elapsed) =>
+        elapsed.TotalSeconds < 0.1 ? "under 0.1 s"
+        : elapsed.TotalSeconds < 10 ? elapsed.TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture) + " s" : elapsed.TotalSeconds.ToString("0", CultureInfo.CurrentCulture) + " s";
+
+    private void RaiseDerived()
+    {
+        foreach (var name in new[] { nameof(HasMap), nameof(IsEmpty), nameof(CanGoUp), nameof(ScanButtonText), nameof(Summary), nameof(UnreadableNote), nameof(CanFastScan), nameof(WillAskForPermission) })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+}
