@@ -122,8 +122,8 @@ Tidy runs on Windows 10 (version 2004) and Windows 11, on x64 and Arm64.
 ## Space Map
 
 - Scans any drive, including other internal and external drives, or any folder, and shows where the space went.
-- A treemap of the folder you're looking at, and a folder tree below it you can sort by size, name, number of files or last change.
-  Double-click a folder, or press Enter, to look inside it.
+- A tree of the whole drive, which you can sort by size, name, number of files or last change, and beside it a treemap of the folder you pick.
+  Click a folder in either one to look inside it, and the details below the treemap show what you picked and what you can do with it.
 - Sizes are what files take on disk, so a file that lives only in OneDrive counts as nothing, and a file with several names (hard links) is counted once.
 - Things another page of Tidy knows, like a cache, an old project, a WSL disk or an app, take that page's color and link to it.
   The Space Map itself only shows: you can open an item in File Explorer or copy its path, and nothing is removed from here.

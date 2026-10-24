@@ -29,9 +29,9 @@ public enum SpaceSort
 }
 
 /// <summary>
-/// Where the space went on any drive or folder: a treemap of the folder being looked at, and
-/// a tree below it that opens folder by folder. It only shows; anything Tidy can clean links
-/// to the page that cleans it.
+/// Where the space went on any drive or folder: a tree of the whole drive that opens folder by
+/// folder, and beside it a treemap of the folder picked in it. It only shows; anything Tidy can
+/// clean links to the page that cleans it.
 /// </summary>
 public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
 {
@@ -48,7 +48,9 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
         {
             _links = null;
             OnPropertyChanged(nameof(Links));
-            if (Map is not null) Rebuild();
+            if (Map is null) return;
+            Rebuild();
+            if (Selected is { } node) Details = DetailsFor(node);
         };
         RefreshTargets();
     }
@@ -61,15 +63,17 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] public partial SpaceTarget? Target { get; set; }
     [ObservableProperty] public partial SpaceMapResult? Map { get; private set; }
-    /// <summary>The folder the treemap and tree show.</summary>
+    /// <summary>The folder the treemap shows.</summary>
     [ObservableProperty] public partial SpaceNode? Current { get; private set; }
+    /// <summary>The entry picked in the tree or the treemap: the folder shown, or something in it.</summary>
     [ObservableProperty] public partial SpaceNode? Selected { get; private set; }
+    /// <summary>What the details below the treemap describe.</summary>
+    [ObservableProperty] public partial SpaceRowViewModel? Details { get; private set; }
     [ObservableProperty] public partial bool IsScanning { get; private set; }
     [ObservableProperty] public partial string ProgressText { get; private set; } = "";
     [ObservableProperty] public partial double ProgressValue { get; private set; }
     [ObservableProperty] public partial bool IsProgressKnown { get; private set; }
-    [ObservableProperty] public partial SpaceSort Sort { get; private set; } = SpaceSort.Size;
-    [ObservableProperty] public partial bool SortDescending { get; private set; } = true;
+    [ObservableProperty] public partial SpaceSort Sort { get; set; } = SpaceSort.Size;
     [ObservableProperty] public partial bool IsProblemOpen { get; set; }
     [ObservableProperty] public partial string Problem { get; private set; } = "";
     [ObservableProperty] public partial bool IsUnreadableNoteOpen { get; set; }
@@ -95,6 +99,7 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
     public bool HasMap => Map is not null && !IsScanning;
     public bool IsEmpty => Map is null && !IsScanning;
     public bool CanGoUp => Current?.Parent is not null && !IsScanning;
+    public string CurrentSize => Current is null ? "" : Format.Bytes(Current.AllocatedBytes);
     public string ScanButtonText => IsScanning ? "Stop" : "Scan";
 
     public string Summary
@@ -206,6 +211,7 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
         Map = null;
         Current = null;
         Selected = null;
+        Details = null;
         _expanded.Clear();
         Rows.ReplaceAll([]);
         Crumbs.Clear();
@@ -257,7 +263,7 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
             if (map is null || cancel.IsCancellationRequested) return;
             if (target.IsDrive && driveUsed > 0) SpaceMapResult.AddOtherUsedSpace(map.Root, driveUsed);
             Map = map;
-            Open(map.Root);
+            Show(map.Root);
             IsUnreadableNoteOpen = map.UnreadableFolders > 0;
         }
         catch (OperationCanceledException)
@@ -281,6 +287,8 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
         IsProblemOpen = true;
     }
 
+    private SpaceRowViewModel DetailsFor(SpaceNode node) => new(node, 0, LinkOf(node), Map is { } map ? RootName(map.Root) : null);
+
     /// <summary>"Local Disk (C:)" for a drive, the full path for a folder.</summary>
     private string RootName(SpaceNode root) =>
         Target is { IsDrive: true } drive && PathUtil.AreSame(drive.Path, root.Name) ? drive.Label.Split(" · ")[0] : root.Name;
@@ -289,38 +297,34 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
 
     // MARK: Navigation
 
-    /// <summary>Shows <paramref name="folder"/> in the treemap and at the top of the tree.</summary>
-    public void Open(SpaceNode folder)
-    {
-        if (!folder.IsFolder) return;
-        Current = folder;
-        Selected = null;
-        Crumbs.Clear();
-        foreach (var node in folder.Ancestry()) Crumbs.Add(new SpaceCrumb(node, node.Parent is null ? RootName(node) : node.Name));
-        Rebuild();
-        RaiseDerived();
-    }
+    /// <summary>
+    /// Picks an entry: a folder with something in it fills the treemap, anything else is
+    /// outlined in its folder's. The tree opens the folders above it so its row shows, and
+    /// <paramref name="expand"/> opens the folder's own row too.
+    /// </summary>
+    public void Show(SpaceNode node, bool expand = false) => Show(node.IsFolder && node.HasChildren ? node : node.Parent ?? node, node, expand);
 
+    /// <summary>Shows the folder above, with the one just left picked in it.</summary>
     public void GoUp()
     {
-        if (Current?.Parent is { } parent)
-        {
-            var from = Current;
-            Open(parent);
-            Select(from);
-        }
+        if (Current is { Parent: { } parent } from) Show(parent, from, expand: false);
     }
 
-    /// <summary>Selects an entry, opening the folders above it in the tree so its row shows.</summary>
-    public void Select(SpaceNode? node)
+    private void Show(SpaceNode folder, SpaceNode node, bool expand)
     {
-        if (node is not null && Current is not null && node.IsSameOrUnder(Current) && node != Current)
+        var changed = false;
+        for (var parent = node.Parent; parent?.Parent is not null; parent = parent.Parent) changed |= _expanded.Add(parent);
+        if (expand && node.Parent is not null && node.HasChildren) changed |= _expanded.Add(node);
+        if (folder != Current)
         {
-            var changed = false;
-            for (var parent = node.Parent; parent is not null && parent != Current; parent = parent.Parent) changed |= _expanded.Add(parent);
-            if (changed) Rebuild();
+            Current = folder;
+            Crumbs.Clear();
+            foreach (var step in folder.Ancestry()) Crumbs.Add(new SpaceCrumb(step, step.Parent is null ? RootName(step) : step.Name));
         }
+        if (changed || Rows.Count == 0) Rebuild();
         Selected = node;
+        Details = DetailsFor(node);
+        RaiseDerived();
     }
 
     public void Toggle(SpaceRowViewModel row) => SetExpanded(row, !row.IsExpanded);
@@ -346,12 +350,9 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
         }
     }
 
-    public void SortBy(SpaceSort sort)
+    partial void OnSortChanged(SpaceSort value)
     {
-        // Sizes and dates read best largest and newest first; names from A.
-        SortDescending = Sort == sort ? !SortDescending : sort is not SpaceSort.Name;
-        Sort = sort;
-        Rebuild();
+        if (Map is not null) Rebuild();
     }
 
     public SpaceLink? LinkOf(SpaceNode node) => node.Kind is SpaceNodeKind.Folder or SpaceNodeKind.File ? Links.For(node.FullPath) : null;
@@ -365,7 +366,7 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
     private void Rebuild()
     {
         var rows = new List<SpaceRowViewModel>();
-        if (Current is not null) AddRows(rows, Current, 0);
+        if (Map is not null) AddRows(rows, Map.Root, 0);
         Rows.ReplaceAll(rows);
     }
 
@@ -379,19 +380,18 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Children in the chosen order; the space no folder accounts for always comes last.</summary>
+    /// <summary>Children in the chosen order: largest, most files and newest first, names from A. The space no folder accounts for always comes last.</summary>
     public IEnumerable<SpaceNode> Sorted(IEnumerable<SpaceNode> children)
     {
         var ordered = Sort switch
         {
-            SpaceSort.Size => children.OrderBy(c => c.AllocatedBytes),
+            SpaceSort.Size => children.OrderByDescending(c => c.AllocatedBytes),
             SpaceSort.Name => children.OrderBy(SpaceRowViewModel.DisplayName, StringComparer.CurrentCultureIgnoreCase),
-            SpaceSort.Files => children.OrderBy(c => c.FileCount),
-            SpaceSort.Modified => children.OrderBy(c => c.LastWriteTicks),
+            SpaceSort.Files => children.OrderByDescending(c => c.FileCount),
+            SpaceSort.Modified => children.OrderByDescending(c => c.LastWriteTicks),
             _ => throw new InvalidOperationException($"Unknown sort {Sort}."),
         };
-        var sorted = SortDescending ? ordered.Reverse() : ordered;
-        return sorted.OrderBy(c => c.Kind == SpaceNodeKind.OtherUsedSpace);
+        return ordered.OrderBy(c => c.Kind == SpaceNodeKind.OtherUsedSpace);
     }
 
     private static int Clamp(long count) => (int)Math.Min(int.MaxValue, count);
@@ -402,7 +402,7 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
 
     private void RaiseDerived()
     {
-        foreach (var name in new[] { nameof(HasMap), nameof(IsEmpty), nameof(CanGoUp), nameof(ScanButtonText), nameof(Summary), nameof(UnreadableNote), nameof(CanFastScan), nameof(WillAskForPermission) })
+        foreach (var name in new[] { nameof(HasMap), nameof(IsEmpty), nameof(CanGoUp), nameof(CurrentSize), nameof(ScanButtonText), nameof(Summary), nameof(UnreadableNote), nameof(CanFastScan), nameof(WillAskForPermission) })
         {
             OnPropertyChanged(name);
         }
