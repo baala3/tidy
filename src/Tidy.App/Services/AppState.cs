@@ -7,6 +7,7 @@ using Tidy.Core.Catalog;
 using Tidy.Core.Deletion;
 using Tidy.Core.Leftovers;
 using Tidy.Core.Models;
+using Tidy.Core.Photos;
 using Tidy.Core.Platform;
 using Tidy.Core.Safety;
 using Tidy.Core.Scanning;
@@ -31,6 +32,7 @@ public sealed partial class AppState : ObservableObject
     private CancellationTokenSource? _projectScan;
     private CancellationTokenSource? _largeFileScan;
     private CancellationTokenSource? _duplicateScan;
+    private CancellationTokenSource? _photoScan;
     private CancellationTokenSource? _installerScan;
     private CancellationTokenSource? _oneDriveScan;
     private CancellationTokenSource? _leftoverScan;
@@ -68,6 +70,10 @@ public sealed partial class AppState : ObservableObject
     [ObservableProperty] public partial bool IsScanningDuplicates { get; private set; }
     [ObservableProperty] public partial DateTime? DuplicatesScannedUtc { get; private set; }
     [ObservableProperty] public partial DuplicateScanProgress DuplicatesProgress { get; private set; }
+    [ObservableProperty] public partial PhotoLibrary Photos { get; private set; } = PhotoLibrary.Empty;
+    [ObservableProperty] public partial bool IsScanningPhotos { get; private set; }
+    [ObservableProperty] public partial DateTime? PhotosScannedUtc { get; private set; }
+    [ObservableProperty] public partial PhotoScanProgress PhotosProgress { get; private set; }
     [ObservableProperty] public partial bool IsScanningInstallers { get; private set; }
     [ObservableProperty] public partial DateTime? InstallersScannedUtc { get; private set; }
     [ObservableProperty] public partial bool IsScanningLeftovers { get; private set; }
@@ -120,6 +126,19 @@ public sealed partial class AppState : ObservableObject
     public bool HasOneDrive => OneDrivePolicy.Roots.Count > 0;
 
     public void SaveSettings() => Settings.Save(Locations.TidyData);
+
+    /// <summary>How alike photos must look to be grouped. Saved as soon as it changes.</summary>
+    public PhotoSimilarity PhotoSimilarity
+    {
+        get => Settings.PhotoSimilarity;
+        set
+        {
+            if (Settings.PhotoSimilarity == value) return;
+            Settings.PhotoSimilarity = value;
+            SaveSettings();
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>
     /// Creates Tidy's scheduled task when automatic cleaning or low space alerts are on, and
@@ -229,6 +248,34 @@ public sealed partial class AppState : ObservableObject
         finally
         {
             if (!cancel.IsCancellationRequested) IsScanningLargeFiles = false;
+        }
+    }
+
+    /// <summary>
+    /// Every picture and video, for Similar Photos, Screenshots and Messaging Apps. The first
+    /// scan decodes each picture, so it reports how far it got; later ones reuse what it learned.
+    /// </summary>
+    public async Task ScanPhotosAsync()
+    {
+        var cancel = Restart(ref _photoScan);
+        IsScanningPhotos = true;
+        PhotosProgress = default;
+        try
+        {
+            var scanner = new PhotoScanner(LargeFilePolicy, Locations.TidyData);
+            var progress = new Progress<PhotoScanProgress>(p =>
+            {
+                if (!cancel.IsCancellationRequested) PhotosProgress = p;
+            });
+            Photos = await Task.Run(() => scanner.Scan(progress, cancel.Token), cancel.Token);
+            PhotosScannedUtc = DateTime.UtcNow;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (!cancel.IsCancellationRequested) IsScanningPhotos = false;
         }
     }
 
@@ -667,6 +714,15 @@ public sealed partial class AppState : ObservableObject
         return result;
     }
 
+    /// <summary>Removes pictures and videos picked on one of the photo views, recorded in History under <paramref name="page"/>.</summary>
+    public async Task<CleanResult> RecyclePhotosAsync(IReadOnlyList<PhotoRemoval> removals, string page)
+    {
+        var result = await _deleter.MovePhotosToRecycleBinAsync(removals, OwnerWindow);
+        RecordFiles(page, result);
+        Forget(result.Removed);
+        return result;
+    }
+
     /// <summary>
     /// Takes files that just moved to the Recycle Bin off every list that shows them: a big
     /// duplicate or installer is also a large file, and any of those pages can remove it.
@@ -683,6 +739,7 @@ public sealed partial class AppState : ObservableObject
             // see; one reset redraws them all.
             Duplicates.ReplaceAll(Duplicates.Where(g => g.Copies.Count > 1).ToList());
         }
+        if (Photos.Files.Any(f => removed.Contains(f.Path))) Photos = Photos.Without(removed);
         NotifyTotals();
         RefreshDisk();
     }

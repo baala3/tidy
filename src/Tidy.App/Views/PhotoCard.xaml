@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Tidy.App.Views.PhotoCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Width="188" CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource BorderSubtleBrush}" Background="{ThemeResource SurfaceCardBrush}"
+          ToolTipService.ToolTip="{x:Bind Photo.Tooltip, Mode=OneWay}" Tapped="OnTapped" DoubleTapped="OnDoubleTapped">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="132" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ContextFlyout>
+            <MenuFlyout>
+                <MenuFlyoutItem Text="Open" Click="OnOpen">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE8E5;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Show in File Explorer" Click="OnShowInExplorer">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE8B7;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Copy path" Click="OnCopyPath">
+                    <MenuFlyoutItem.Icon>
+                        <FontIcon Glyph="&#xE8C8;" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+            </MenuFlyout>
+        </Grid.ContextFlyout>
+
+        <Grid Background="{ThemeResource FillSecondaryBrush}">
+            <FontIcon Glyph="{x:Bind Photo.Glyph, Mode=OneWay}" FontSize="28" Foreground="{ThemeResource TextTertiaryBrush}" />
+            <Image x:Name="Thumbnail" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="6,4,0,4" CornerRadius="6"
+                    Background="{ThemeResource SurfaceCardBrush}">
+                <CheckBox IsChecked="{x:Bind Photo.IsSelected, Mode=OneWay}" IsEnabled="{x:Bind Photo.CanSelect, Mode=OneWay}" Click="OnCheckClick"
+                          MinWidth="0" MinHeight="0" Padding="0" AutomationProperties.Name="{x:Bind Photo.Path, Mode=OneWay}"
+                          ToolTipService.ToolTip="{x:Bind Photo.CheckTooltip, Mode=OneWay}" />
+            </Border>
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Orientation="Horizontal" Spacing="4">
+                <Border Padding="7,1,7,2" CornerRadius="4" Visibility="{x:Bind Photo.HasBadge, Mode=OneWay}"
+                        Background="{ThemeResource StatusCheckFillBrush}" ToolTipService.ToolTip="Saved by a messaging app">
+                    <TextBlock Text="{x:Bind Photo.Badge, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource StatusCheckTextBrush}" />
+                </Border>
+                <Border Padding="7,1,7,2" CornerRadius="4" Visibility="{x:Bind Photo.IsKeep, Mode=OneWay}"
+                        Background="{ThemeResource StatusSafeFillBrush}" ToolTipService.ToolTip="Tidy's pick for the one to keep">
+                    <TextBlock Text="Keep" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource StatusSafeTextBrush}" />
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Padding="10,8,10,10" Spacing="1">
+            <TextBlock Text="{x:Bind Photo.Name, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" FontSize="13"
+                       Foreground="{ThemeResource TextPrimaryBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{x:Bind Photo.Details, Mode=OneWay}" Style="{StaticResource CaptionSecondaryStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{x:Bind Photo.Folder, Mode=OneWay}" Style="{StaticResource CaptionSecondaryStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <!-- Drawn over the card's own border, so a picked card stands out without shifting its content. -->
+        <Border Grid.RowSpan="2" Margin="-1" CornerRadius="8" BorderThickness="2" BorderBrush="{ThemeResource ActionPrimaryBrush}"
+                IsHitTestVisible="False" Visibility="{x:Bind Photo.IsSelected, Mode=OneWay}" />
+    </Grid>
+</UserControl>

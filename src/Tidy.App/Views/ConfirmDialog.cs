@@ -48,6 +48,37 @@ public static class ConfirmDialog
             "One copy of each file stays where it is. Right before moving a copy, Tidy compares it byte for byte with the one that stays, and leaves it alone if anything changed.");
     }
 
+    public static Task<bool> ConfirmPhotosAsync(XamlRoot root, IReadOnlyList<Core.Deletion.PhotoRemoval> removals, IEnumerable<PhotoViewModel> photos, PhotoGroupsMode mode)
+    {
+        var rows = Rows(removals, photos);
+        return ShowAsync(root,
+            $"Move {Format.Count(rows.Count, "file", "files")} to the Recycle Bin?",
+            rows.Select(p => ($"{p.Name} · {p.Media.File.SourceLabel}", p.SizeBytes, false)),
+            rows.Sum(p => p.SizeBytes),
+            mode switch
+            {
+                PhotoGroupsMode.Similar => "These look like the photo kept in their group, but they are not exact copies, so check the thumbnails. One photo of each group stays where it is. Tidy leaves alone any file that changed since the scan.",
+                PhotoGroupsMode.Messaging => "These are copies a messaging app saved. The file they match, kept outside the app's folders, stays where it is. Tidy leaves alone any file that changed since the scan.",
+                _ => throw new ArgumentOutOfRangeException(nameof(mode)),
+            });
+    }
+
+    public static Task<bool> ConfirmScreenshotsAsync(XamlRoot root, IReadOnlyList<Core.Deletion.PhotoRemoval> removals, IEnumerable<PhotoViewModel> photos)
+    {
+        var rows = Rows(removals, photos);
+        return ShowAsync(root,
+            $"Move {Format.Count(rows.Count, "screenshot", "screenshots")} to the Recycle Bin?",
+            rows.Select(p => ($"{p.Name} · {p.Media.File.SourceLabel}", p.SizeBytes, false)),
+            rows.Sum(p => p.SizeBytes),
+            "These are your own screenshots, with no other copy. Tidy only moves them to the Recycle Bin, so you can restore any of them until you empty it.");
+    }
+
+    private static List<PhotoViewModel> Rows(IReadOnlyList<Core.Deletion.PhotoRemoval> removals, IEnumerable<PhotoViewModel> photos)
+    {
+        var byPath = photos.ToDictionary(p => p.Path, StringComparer.OrdinalIgnoreCase);
+        return removals.Select(r => byPath[r.Path]).OrderByDescending(p => p.SizeBytes).ToList();
+    }
+
     public static Task<bool> ConfirmInstallersAsync(XamlRoot root, IReadOnlyList<InstallerViewModel> installers) =>
         ShowAsync(root,
             $"Move {Format.Count(installers.Count, "installer", "installers")} to the Recycle Bin?",

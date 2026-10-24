@@ -39,7 +39,7 @@ public sealed class LargeFileScanner(LargeFilePolicy policy)
             {
                 ShouldRecursePredicate = (ref FileSystemEntry e) =>
                     (e.Attributes & (FileAttributes.ReparsePoint | FileAttributes.System)) == 0 &&
-                    !LargeFilePolicy.IsExcludedDirectoryName(e.FileName.ToString()),
+                    !policy.IsExcludedDirectoryName(e.FileName.ToString()),
                 ShouldIncludePredicate = (ref FileSystemEntry e) => !e.IsDirectory && e.Length >= minimum,
             };
             foreach (var file in files)

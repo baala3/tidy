@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Tidy.Core.Photos;
 
 namespace Tidy.Core.Settings;
 
@@ -37,6 +38,9 @@ public sealed class AppSettings
 
     /// <summary>Show a notification when the Windows or profile drive runs low on space.</summary>
     public bool LowSpaceAlerts { get; set; }
+
+    /// <summary>How alike photos must look for Similar Photos and Messaging Apps to group them.</summary>
+    public PhotoSimilarity PhotoSimilarity { get; set; } = PhotoSimilarity.Strict;
 
     /// <summary>Either needs Tidy's scheduled task, which runs <c>Tidy.exe --background</c> once an hour.</summary>
     [JsonIgnore]

@@ -14,6 +14,7 @@ public static class Glyphs
     public const string VirtualDisks = "\uE756";
     public const string Windows = "\uE770";
     public const string Duplicates = "\uE8C8";
+    public const string Photos = "\uEB9F";
     public const string Installers = "\uE896";
     public const string History = "\uE81C";
     public const string Schedule = "\uE787";

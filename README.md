@@ -87,6 +87,13 @@ Tidy runs on Windows 10 (version 2004) and Windows 11, on x64 and Arm64.
 - Files over 1 MB in the same folders whose contents match byte for byte, grouped so you can see every copy.
 - One copy of each file always stays: Tidy suggests which, and won't let you pick the last one.
 - Right before a copy moves, Tidy compares it again with the copy that stays, and leaves it alone if anything changed.
+- Similar Photos groups pictures that look alike even when resized, recompressed, cropped a little or turned, with thumbnails side by side.
+  A similarity setting (Strict, Normal or Loose) decides how alike, and Strict is the default.
+  Tidy suggests keeping the one with the most pixels, then the sharpest, and never a messaging app's copy.
+- Screenshots lists old screenshots, and Messaging Apps lists photos and videos WhatsApp, Telegram or Signal saved that also exist elsewhere on the PC.
+- Pictures are read with Windows' own codecs, so HEIC and camera RAW files work where the PC has their extensions.
+  What Tidy learns about each photo is kept, so later scans only read new ones.
+- Nothing is selected for you, one photo of each group always stays, and a file that changed since the scan is left alone.
 
 ### OneDrive
 

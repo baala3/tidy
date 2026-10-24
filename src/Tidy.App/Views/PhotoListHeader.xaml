@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Tidy.App.Views.PhotoListHeader"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Vm.Summary, Mode=OneWay}" Style="{StaticResource SecondaryTextStyle}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+            <Button Style="{StaticResource SecondaryButtonStyle}" Click="OnScan" IsEnabled="{x:Bind Not(Vm.IsBusy), Mode=OneWay}"
+                    ToolTipService.ToolTip="Scan again (Ctrl+R)" AutomationProperties.Name="Scan">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="R" Modifiers="Control" />
+                </Button.KeyboardAccelerators>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Grid Width="16" Height="16">
+                        <FontIcon Glyph="&#xE72C;" FontSize="14" Visibility="{x:Bind Collapsed(Vm.IsScanning), Mode=OneWay}" />
+                        <ProgressRing Width="16" Height="16" IsActive="{x:Bind Vm.IsScanning, Mode=OneWay}"
+                                      Foreground="{ThemeResource TextPrimaryBrush}" />
+                    </Grid>
+                    <TextBlock Text="Scan" />
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource PrimaryButtonStyle}" Click="OnRecycle" IsEnabled="{x:Bind Vm.CanRecycle, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind Vm.RecycleButtonText, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Grid Width="16" Height="16">
+                        <FontIcon Glyph="&#xE74D;" FontSize="14" Visibility="{x:Bind Collapsed(Vm.IsCleaning), Mode=OneWay}" />
+                        <ProgressRing Width="16" Height="16" IsActive="{x:Bind Vm.IsCleaning, Mode=OneWay}"
+                                      Foreground="{ThemeResource OnActionPrimaryBrush}" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind Vm.RecycleButtonText, Mode=OneWay}" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>
