@@ -155,17 +155,19 @@
             <InfoBar.ActionButton>
                 <HyperlinkButton Content="Open Recycle Bin" Click="OnOpenRecycleBin" />
             </InfoBar.ActionButton>
-            <ItemsControl ItemsSource="{x:Bind Vm.ResultFailures}" Margin="0,0,0,12" Visibility="{x:Bind Vm.ResultHasFailures, Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="core:CleanFailure">
-                        <StackPanel Margin="0,2">
-                            <TextBlock Text="{x:Bind Path}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
-                                       FontWeight="SemiBold" />
-                            <TextBlock Text="{x:Bind Reason}" Style="{StaticResource CaptionSecondaryStyle}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ScrollViewer Style="{StaticResource InfoBarScrollStyle}" Visibility="{x:Bind Vm.ResultHasFailures, Mode=OneWay}">
+                <ItemsControl ItemsSource="{x:Bind Vm.ResultFailures}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="core:CleanFailure">
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{x:Bind Path}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{x:Bind Reason}" Style="{StaticResource CaptionSecondaryStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </InfoBar>
 
         <ListView Grid.Row="4" x:Name="List" ItemsSource="{x:Bind GroupedItems.View, Mode=OneWay}"

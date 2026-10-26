@@ -75,8 +75,11 @@
         </StackPanel>
 
         <StackPanel Grid.Row="2" Margin="0,16,0,0">
-            <InfoBar IsOpen="{x:Bind Vm.IsProblemOpen, Mode=TwoWay}" Severity="Warning"
-                     Message="{x:Bind Vm.Problem, Mode=OneWay}" Margin="0,0,0,8" />
+            <InfoBar IsOpen="{x:Bind Vm.IsProblemOpen, Mode=TwoWay}" Severity="Warning" Margin="0,0,0,8">
+                <ScrollViewer Style="{StaticResource InfoBarScrollStyle}">
+                    <TextBlock Text="{x:Bind Vm.Problem, Mode=OneWay}" Style="{StaticResource InfoBarMessageStyle}" />
+                </ScrollViewer>
+            </InfoBar>
             <InfoBar IsOpen="{x:Bind Vm.IsUnreadableNoteOpen, Mode=TwoWay}" Severity="Informational"
                      Message="{x:Bind Vm.UnreadableNote, Mode=OneWay}" Margin="0,0,0,8">
                 <InfoBar.ActionButton>

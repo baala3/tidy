@@ -18,8 +18,8 @@ public sealed partial class WindowsPage : Page
 
     public Visibility Collapsed(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
-    public InfoBarSeverity ResultSeverity(bool hasFailures) =>
-        hasFailures ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
+    public InfoBarSeverity ResultSeverity(bool hasFailures, bool hasProblem) =>
+        hasFailures || hasProblem ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
 
     private void OnRowCheckClick(object sender, RoutedEventArgs e)
     {

@@ -44,6 +44,8 @@ public sealed class AppCatalog
     [JsonPropertyName("neverStoreSuffixes")] public required List<string> NeverStoreSuffixes { get; init; }
     [JsonPropertyName("neverDesktop")] public required List<string> NeverDesktop { get; init; }
     [JsonPropertyName("leftovers")] public required List<KnownLeftover> Leftovers { get; init; }
+    /// <summary>winget package ids, as prefixes, of apps that keep themselves up to date.</summary>
+    [JsonPropertyName("selfUpdating")] public required List<string> SelfUpdating { get; init; }
 
     private static readonly Lazy<AppCatalog> Embedded = new(() =>
     {
@@ -64,6 +66,10 @@ public sealed class AppCatalog
     public bool IsProtectedPackage(string packageName) =>
         NeverStore.Any(p => packageName.StartsWith(p, StringComparison.OrdinalIgnoreCase)) ||
         NeverStoreSuffixes.Any(s => packageName.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The app has its own updater, like a browser or Steam: <c>Google.Chrome</c> also covers <c>Google.Chrome.Beta</c>.</summary>
+    public bool UpdatesItself(string packageId) =>
+        SelfUpdating.Any(p => packageId.Equals(p, StringComparison.OrdinalIgnoreCase) || packageId.StartsWith(p + ".", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Desktop entries other apps depend on: runtimes, redistributables, drivers.</summary>
     public bool IsProtectedDesktopApp(string displayName) =>

@@ -56,6 +56,10 @@ public partial class App : Application
 
     public static ViewModels.AppsViewModel Apps => _apps ??= new(State);
 
+    private static ViewModels.AppUpdatesViewModel? _appUpdates;
+
+    public static ViewModels.AppUpdatesViewModel AppUpdates => _appUpdates ??= new(State);
+
     private static ViewModels.LeftoversViewModel? _leftovers;
 
     public static ViewModels.LeftoversViewModel Leftovers => _leftovers ??= new(State);

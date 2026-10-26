@@ -80,7 +80,11 @@
                    Text="Turning one off flips the switch Task Manager and Settings use, and nothing is deleted. Memory and CPU are what each one uses now, over a few seconds. Windows Security, drivers' helpers and input methods aren't listed." />
 
         <InfoBar Grid.Row="3" Margin="0,0,0,10" IsOpen="{x:Bind Vm.IsResultOpen, Mode=TwoWay}" Severity="Warning"
-                 Title="{x:Bind Vm.ResultTitle, Mode=OneWay}" Message="{x:Bind Vm.ResultMessage, Mode=OneWay}" />
+                 Title="{x:Bind Vm.ResultTitle, Mode=OneWay}">
+            <ScrollViewer Style="{StaticResource InfoBarScrollStyle}">
+                <TextBlock Text="{x:Bind Vm.ResultMessage, Mode=OneWay}" Style="{StaticResource InfoBarMessageStyle}" />
+            </ScrollViewer>
+        </InfoBar>
 
         <ListView Grid.Row="4" ItemsSource="{x:Bind Vm.Visible}" SelectionMode="None"
                   ContainerContentChanging="OnContainerContentChanging"

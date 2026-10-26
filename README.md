@@ -64,6 +64,10 @@ Tidy runs on Windows 10 (version 2004) and Windows 11, on x64 and Arm64.
 - Runtimes, codecs, drivers, the Store, Windows Security and Xbox sign-in parts are never offered.
 - Store apps are removed for your account and can be reinstalled from the Microsoft Store.
   Desktop apps run their own uninstaller, the same one Settings > Apps opens.
+- **Updates:** installed apps winget has a newer version of, with both version numbers, updated one at a time with progress.
+  An update is offered only when winget matches the app exactly, by its Settings > Apps entry, its Store package, or because winget installed it.
+  Apps that update themselves, like browsers and Steam, are labeled and not picked, and updates that install for everyone say they need administrator permission.
+  If winget is missing, the view explains how to get App Installer from the Microsoft Store.
 
 ### Windows
 
@@ -163,6 +167,7 @@ Tidy deletes files, so it is built to be sure rather than thorough.
 - Tidy collects no data.
   Its one network request asks GitHub for the latest release, when it opens and once a day, and sends nothing about your PC.
   Turn it off in Settings > Updates.
+  Checking for and installing app updates is winget's own work: winget reaches its sources itself, and Tidy sends nothing.
 
 The [safety page](https://baala3.github.io/tidy/safety.html) lists everything Tidy may clear and everything it refuses.
 It is generated from the app's own rules.
