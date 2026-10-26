@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Win32;
+using Tidy.Core.Platform;
 using Windows.Management.Deployment;
 
 namespace Tidy.Core.Apps;
@@ -98,22 +99,7 @@ public sealed class AppRemover(AppCatalog catalog)
     /// </summary>
     internal static (string File, string Arguments) SplitCommand(string command)
     {
-        command = Environment.ExpandEnvironmentVariables(command.Trim());
-        string file, arguments;
-        if (command.StartsWith('"'))
-        {
-            var close = command.IndexOf('"', 1);
-            file = close > 0 ? command[1..close] : command.Trim('"');
-            arguments = close > 0 ? command[(close + 1)..].Trim() : "";
-        }
-        else
-        {
-            var exe = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-            var end = exe >= 0 ? exe + 4 : command.IndexOf(' ', StringComparison.Ordinal);
-            if (end <= 0 || end >= command.Length) return (command, "");
-            file = command[..end];
-            arguments = command[end..].Trim();
-        }
+        var (file, arguments) = CommandLine.Split(command);
         if (Path.GetFileName(file).Equals("MsiExec.exe", StringComparison.OrdinalIgnoreCase))
         {
             arguments = System.Text.RegularExpressions.Regex.Replace(arguments, @"(?i)/I\s*(\{)", "/X$1");

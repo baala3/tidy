@@ -8,6 +8,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Catalog\catalog.json" LogicalName="Tidy.Core.catalog.json" />
     <EmbeddedResource Include="Apps\apps.json" LogicalName="Tidy.Core.apps.json" />
+    <EmbeddedResource Include="Startup\startup.json" LogicalName="Tidy.Core.startup.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tidy.Core.Tests" />

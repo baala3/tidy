@@ -3,17 +3,21 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
+using Tidy.Core.Apps;
 using Tidy.Core.Catalog;
 using Tidy.Core.SpaceMap;
+using Tidy.Core.Startup;
 
 namespace Tidy.Core.WindowsCleanup;
 
 /// <summary>
 /// The part of Tidy that runs with administrator rights: <c>Tidy.exe --elevated</c>, started
 /// with a UAC prompt for one job. It only measures or runs the Disk Cleanup handlers named in
-/// catalog.json, or reads one drive's file table for the Space Map, never anything else, and
-/// reports back over a pipe the app that started it owns. The only path it takes is a drive
-/// letter, and it never changes anything on that drive.
+/// catalog.json, reads one drive's file table for the Space Map, turns startup entries on or
+/// off, or reads Windows' sign-in records, never anything else, and reports back over a pipe
+/// the app that started it owns. The only path it takes is a drive letter, and it never
+/// changes anything on that drive. Startup entries are named by ID and must be ones its own
+/// scan finds, so it can't be pointed at anything the Startup page wouldn't offer.
 /// </summary>
 public static class ElevatedHelper
 {
@@ -21,26 +25,35 @@ public static class ElevatedHelper
     public const string Measure = "measure";
     public const string Clean = "clean";
     public const string Map = "map";
+    public const string Startup = "startup";
+    public const string SignIn = "signin";
 
     /// <summary>Maps a drive for the <see cref="Map"/> job. Tests swap it for one that needs no administrator rights.</summary>
     public static Func<string, IProgress<SpaceScanProgress>, CancellationToken, SpaceMapResult> MapDrive { get; set; } = FileTable.Scan;
 
+    /// <summary>Finds startup entries for the <see cref="Startup"/> job. Tests swap it for one that reads a throwaway key.</summary>
+    public static Func<StartupScanner> Startups { get; set; } = () => new StartupScanner(StartupCatalog.Default, AppCatalog.Default);
+
+    /// <summary>Reads sign-in records for the <see cref="SignIn"/> job. Tests swap it for one that needs no administrator rights.</summary>
+    public static Func<string, List<SignInProcess>> ReadSignIn { get; set; } = SignInRecords.Read;
+
     /// <summary>
-    /// <c>&lt;pipe&gt; &lt;parent pid&gt; measure|clean &lt;handler key&gt;...</c>, or
-    /// <c>&lt;pipe&gt; &lt;parent pid&gt; map &lt;drive letter&gt;:</c>. Returns the exit code.
+    /// <c>&lt;pipe&gt; &lt;parent pid&gt; measure|clean &lt;handler key&gt;...</c>,
+    /// <c>&lt;pipe&gt; &lt;parent pid&gt; map &lt;drive letter&gt;:</c>,
+    /// <c>&lt;pipe&gt; &lt;parent pid&gt; startup on|off &lt;startup item ID&gt;...</c> or
+    /// <c>&lt;pipe&gt; &lt;parent pid&gt; signin &lt;user SID&gt;</c>. Returns the exit code.
     /// </summary>
     public static int Run(IReadOnlyList<string> args, ICleanupHandlers handlers)
     {
-        if (args.Count < 4 || !int.TryParse(args[1], out var parent) || args[2] is not (Measure or Clean or Map)) return 2;
-        if (args[2] == Map)
+        if (args.Count < 4 || !int.TryParse(args[1], out var parent) || args[2] is not (Measure or Clean or Map or Startup or SignIn)) return 2;
+        var valid = args[2] switch
         {
-            if (args.Count != 4 || args[3] is not [var letter, ':'] || !char.IsAsciiLetter(letter)) return 3;
-        }
-        else
-        {
-            var allowed = CleanupCatalog.Default.WindowsCleanup.Select(e => e.Key).ToHashSet(StringComparer.Ordinal);
-            if (!args.Skip(3).All(allowed.Contains)) return 3;
-        }
+            Map => args.Count == 4 && args[3] is [var letter, ':'] && char.IsAsciiLetter(letter),
+            Startup => args.Count >= 5 && args[3] is "on" or "off",
+            SignIn => args.Count == 4 && IsSid(args[3]),
+            _ => args.Skip(3).All(CleanupCatalog.Default.WindowsCleanup.Select(e => e.Key).ToHashSet(StringComparer.Ordinal).Contains),
+        };
+        if (!valid) return 3;
 
         // Identification only: whoever owns the pipe learns who connected, but can't act as this process.
         using var pipe = new NamedPipeClientStream(".", args[0], PipeDirection.Out, PipeOptions.None, TokenImpersonationLevel.Identification);
@@ -52,6 +65,17 @@ public static class ElevatedHelper
 
         using var writer = new StreamWriter(pipe) { AutoFlush = true };
         void Send(ElevatedMessage message) => writer.WriteLine(JsonSerializer.Serialize(message, ElevatedJsonContext.Default.ElevatedMessage));
+
+        if (args[2] == Startup)
+        {
+            SwitchStartup(args[3] == "on", args.Skip(4).ToList(), Send);
+            return 0;
+        }
+        if (args[2] == SignIn)
+        {
+            foreach (var process in ReadSignIn(args[3])) Send(new ElevatedMessage(ElevatedMessageType.SignIn, process.Program, process.DiskBytes, Milliseconds: process.CpuMilliseconds));
+            return 0;
+        }
 
         var volume = Path.GetPathRoot(Environment.SystemDirectory)!;
         foreach (var key in keys)
@@ -68,6 +92,32 @@ public static class ElevatedHelper
             }
         }
         return 0;
+    }
+
+    /// <summary>Turns on or off only entries its own scan finds, so a made-up ID changes nothing.</summary>
+    private static void SwitchStartup(bool enable, IReadOnlyList<string> ids, Action<ElevatedMessage> send)
+    {
+        var scanner = Startups();
+        var found = scanner.Scan().ToDictionary(i => i.Id, StringComparer.Ordinal);
+        foreach (var id in ids)
+        {
+            var error = found.TryGetValue(id, out var item)
+                ? StartupSwitch.Apply(scanner.Places, item, enable, DateTime.UtcNow)
+                : "It isn't there anymore. Scan again to see what starts now.";
+            send(new ElevatedMessage(ElevatedMessageType.Done, id, Error: error));
+        }
+    }
+
+    private static bool IsSid(string value)
+    {
+        try
+        {
+            return new SecurityIdentifier(value).IsAccountSid();
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Frames of the map job's reply: progress while it reads, then the map or why it failed.</summary>
