@@ -67,7 +67,7 @@ const nav = ({ home, solid }) => `<nav class="nav${solid ? " solid" : ""}" id="n
       <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
     <div class="nav-meta" aria-hidden="true">
-      <span>Tidy ${escape(version)} · free and open source</span>
+      <span>Tidy ${escape(version)} · free download</span>
       <span>Windows 10 and 11</span>
     </div>
   </nav>`;

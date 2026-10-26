@@ -40,6 +40,10 @@
             </Border>
             <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" Foreground="{ThemeResource TextPrimaryBrush}"
                        Text="Tidy your PC. Safely. Tidy finds the cache and junk Windows and your apps pile up, marks what is safe, and moves it to the Recycle Bin so anything can come back." />
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <HyperlinkButton Content="License" Padding="0" Click="OnLicenseClick" />
+                <HyperlinkButton Content="Third-party notices" Padding="0" Click="OnNoticesClick" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Page>

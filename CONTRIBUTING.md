@@ -1,6 +1,5 @@
 # Contributing
 
-Thanks for helping.
 Tidy deletes files, so deletion safety comes before every other goal.
 
 ## Build and test
@@ -23,7 +22,7 @@ If PowerShell blocks scripts, run them as `powershell -ExecutionPolicy Bypass -F
 - `src/Tidy.Core/Safety/DeletionSafetyPolicy.cs` is the allowlist every removal goes through.
 - `src/Tidy.App` is the WinUI 3 app.
 - `tests/Tidy.Core.Tests` holds the tests. They run against a throwaway profile, never your real folders.
-- `site/` is the website, published to GitHub Pages.
+- `site/` is the website, published to GitHub Pages from the public repo (see [Releases and the public repo](#releases-and-the-public-repo)).
   Preview it with `node scripts/build-site.mjs --serve` and open http://localhost:8080.
   Opening `site/index.html` from disk won't have the Safety page, which is generated into `_site/`.
 
@@ -41,3 +40,15 @@ If PowerShell blocks scripts, run them as `powershell -ExecutionPolicy Bypass -F
   Pull requests are squash merged, so the title becomes the commit message.
 - Make one fix or one feature per pull request, and open an issue first for anything bigger than a small fix.
 - For UI changes, add before and after screenshots in light and dark mode.
+
+## Releases and the public repo
+
+This repo is private.
+Users see the public repo [baala3/tidy](https://github.com/baala3/tidy), which holds only what they need: releases, the website, issues and the files in the list below.
+Every URL already in the field points there: the updater, `install.ps1`, the installer's support links and the website.
+
+- Pushing a tag like `v1.2.3` runs `release.yml`: it tests, builds the installers and zips, and publishes the release on the public repo.
+- `pages.yml` builds the website and pushes it to the public repo's `gh-pages` branch, and copies these files to the public repo's `main`: `public/README.md` as `README.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `docs/safety-notes.md` and the README's screenshots.
+  It runs when any of them change, after each release, and by hand.
+- Both use the `PUBLIC_REPO_TOKEN` secret: a fine-grained token for `baala3/tidy` only, with Contents read and write.
+  It expires; when it does, publishing fails with a 401 until it is renewed.
