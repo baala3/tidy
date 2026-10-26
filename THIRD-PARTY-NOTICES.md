@@ -36,6 +36,7 @@ Tidy also uses these packages at runtime, each under its own license:
 - [Windows App SDK](https://github.com/microsoft/WindowsAppSDK) (MIT)
 - [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT)
 - [.NET](https://github.com/dotnet/runtime) (MIT)
+- [Windows Package Manager COM interop](https://github.com/microsoft/winget-cli) (MIT), to update apps through winget
 
 The website uses:
 

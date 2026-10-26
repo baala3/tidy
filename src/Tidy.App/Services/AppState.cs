@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Dispatching;
 using Tidy.App.ViewModels;
 using Tidy.Core.Apps;
+using Tidy.Core.AppUpdates;
 using Tidy.Core.Catalog;
 using Tidy.Core.Deletion;
 using Tidy.Core.Leftovers;
@@ -54,6 +55,7 @@ public sealed partial class AppState : ObservableObject
     public BulkObservableCollection<VirtualDiskViewModel> VirtualDisks { get; } = [];
     public BulkObservableCollection<LeftoverViewModel> Leftovers { get; } = [];
     public BulkObservableCollection<StartupItemViewModel> Startup { get; } = [];
+    public BulkObservableCollection<AppUpdateViewModel> AppUpdates { get; } = [];
 
     /// <summary>Every handler in the catalog, sized once the user checks with administrator rights.</summary>
     public IReadOnlyList<WindowsCleanupItemViewModel> WindowsItems { get; } =
@@ -66,6 +68,12 @@ public sealed partial class AppState : ObservableObject
     [ObservableProperty] public partial bool IsScanningApps { get; private set; }
     [ObservableProperty] public partial DateTime? AppsScannedUtc { get; private set; }
     [ObservableProperty] public partial bool IsLaunchTrackingEnabled { get; private set; } = true;
+    [ObservableProperty] public partial bool IsCheckingAppUpdates { get; private set; }
+    [ObservableProperty] public partial DateTime? AppUpdatesCheckedUtc { get; private set; }
+    /// <summary>winget, part of App Installer, isn't installed or is too old.</summary>
+    [ObservableProperty] public partial bool IsWingetMissing { get; private set; }
+    /// <summary>Why the last update check failed, or null.</summary>
+    [ObservableProperty] public partial string? AppUpdatesProblem { get; private set; }
     [ObservableProperty] public partial DateTime? CachesScannedUtc { get; private set; }
     [ObservableProperty] public partial DateTime? ProjectsScannedUtc { get; private set; }
     [ObservableProperty] public partial DateTime? LargeFilesScannedUtc { get; private set; }
@@ -503,6 +511,7 @@ public sealed partial class AppState : ObservableObject
             IsLaunchTrackingEnabled = tracking;
             Apps.ReplaceAll(found.OrderByDescending(a => a.SizeBytes).Select(app => new AppViewModel(app) { IsSelected = selected.Contains(app.Id) }));
             AppsScannedUtc = DateTime.UtcNow;
+            LinkAppUpdates();
             NotifyTotals();
         }
         catch (OperationCanceledException)
@@ -512,6 +521,75 @@ public sealed partial class AppState : ObservableObject
         {
             if (!cancel.IsCancellationRequested) IsScanningApps = false;
         }
+    }
+
+    private CancellationTokenSource? _appUpdateCheck;
+    private readonly WingetUpdates _winget = new(AppCatalog.Default);
+
+    /// <summary>Asks winget which apps have a newer version. winget reaches its sources itself; Tidy sends nothing.</summary>
+    public async Task CheckAppUpdatesAsync()
+    {
+        var cancel = Restart(ref _appUpdateCheck);
+        IsCheckingAppUpdates = true;
+        var choices = AppUpdates.ToDictionary(u => u.Key, u => u.IsSelected, StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var check = await Task.Run(() => _winget.Check(cancel.Token), cancel.Token);
+            IsWingetMissing = check.WingetMissing;
+            AppUpdatesProblem = check.Problem;
+            if (check.WingetMissing || check.Problem is not null) return;
+            AppUpdates.ReplaceAll(check.Updates.Select(update =>
+            {
+                var row = new AppUpdateViewModel(update);
+                // A recheck keeps what the user picked; a new update starts picked unless it updates itself.
+                row.IsSelected = update.IsOffered && (choices.TryGetValue(row.Key, out var picked) ? picked : update.SelfUpdate == SelfUpdate.None);
+                return row;
+            }));
+            LinkAppUpdates();
+            AppUpdatesCheckedUtc = DateTime.UtcNow;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (!cancel.IsCancellationRequested) IsCheckingAppUpdates = false;
+        }
+    }
+
+    /// <summary>Gives each update the app it is for in the Apps list, for its icon and whether it's open.</summary>
+    private void LinkAppUpdates()
+    {
+        if (AppUpdates.Count == 0) return;
+        var byCode = new Dictionary<string, AppViewModel>(StringComparer.OrdinalIgnoreCase);
+        foreach (var app in Apps)
+        {
+            var code = app.App.Kind == AppKind.Store ? app.App.PackageFamilyName : app.App.Id[(app.App.Id.IndexOf('\\', StringComparison.Ordinal) + 1)..];
+            if (code is not null) byCode.TryAdd(code, app);
+        }
+        foreach (var row in AppUpdates) row.Link(row.Update.InstalledCodes.Select(byCode.GetValueOrDefault).FirstOrDefault(a => a is not null));
+    }
+
+    /// <summary>
+    /// Updates apps one at a time, as winget can run only one installer at once. Each row shows
+    /// how far its update has got and, once done, whether it worked. The app list is read again after.
+    /// </summary>
+    public async Task<List<AppUpdateResult>> UpdateAppsAsync(IReadOnlyList<AppUpdateViewModel> rows, Action<int, AppUpdateViewModel> starting)
+    {
+        var results = new List<AppUpdateResult>();
+        foreach (var row in rows) row.SetWaiting();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            starting(i, row);
+            // Created here so winget's progress comes back on the UI thread.
+            var progress = new Progress<UpdateProgress>(row.SetProgress);
+            var result = await Task.Run(() => _winget.UpdateAsync(row.Update, progress));
+            row.SetResult(result);
+            results.Add(result);
+        }
+        if (results.Any(r => r.Updated)) _ = ScanAppsAsync();
+        return results;
     }
 
     /// <summary>Installers for apps that are installed, so it uses the app list, scanning apps first if it has none yet.</summary>

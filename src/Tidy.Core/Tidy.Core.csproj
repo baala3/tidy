@@ -1,14 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Tidy.Core</RootNamespace>
+    <!-- The app copies winget's activation helper for its own platform; this library has none. -->
+    <MicrosoftManagementDeployment-ErrorNoPlatform>false</MicrosoftManagementDeployment-ErrorNoPlatform>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Catalog\catalog.json" LogicalName="Tidy.Core.catalog.json" />
     <EmbeddedResource Include="Apps\apps.json" LogicalName="Tidy.Core.apps.json" />
     <EmbeddedResource Include="Startup\startup.json" LogicalName="Tidy.Core.startup.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- winget's COM API, for app updates. Its projection needs the 10.0.26100 SDK; Tidy still runs on 19041. -->
+    <PackageReference Include="Microsoft.WindowsPackageManager.ComInterop" Version="1.29.380" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tidy.Core.Tests" />

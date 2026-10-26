@@ -154,43 +154,67 @@ public static class ConfirmDialog
             summary: $"Frees about {Format.Bytes(apps.Sum(a => a.SizeBytes))}.");
     }
 
-    private static async Task<bool> ShowAsync(XamlRoot root, string title, IEnumerable<(string Title, long Size, bool CheckFirst)> rows, long total, string note,
-        string primary = "Move to Recycle Bin", string? summary = null)
+    public static Task<bool> ConfirmUpdatesAsync(XamlRoot root, IReadOnlyList<AppUpdateViewModel> updates)
+    {
+        var notes = new List<string> { "Each app's own installer runs, one at a time, as if you had downloaded the new version yourself." };
+        var admin = updates.Count(u => u.NeedsAdministrator);
+        if (admin > 0) notes.Add($"{Format.Count(admin, "update installs", "updates install")} for everyone on this PC, so Windows asks for permission.");
+        if (updates.Any(u => u.IsRunning)) notes.Add("Apps that are open may close while they update, so save your work first.");
+        notes.Add("Updating accepts the apps' license terms, as installing them did.");
+        return ShowListAsync(root,
+            $"Update {Format.Count(updates.Count, "app", "apps")}?",
+            updates.OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(u => (u.Name, $"{u.Update.InstalledVersion} → {u.Update.AvailableVersion}", u.NeedsAdministrator ? "Needs Admin" : null)),
+            "winget downloads each update from its source.",
+            string.Join(" ", notes),
+            primary: "Update",
+            destructive: false);
+    }
+
+    private static Task<bool> ShowAsync(XamlRoot root, string title, IEnumerable<(string Title, long Size, bool CheckFirst)> rows, long total, string note,
+        string primary = "Move to Recycle Bin", string? summary = null) =>
+        ShowListAsync(root, title,
+            // An unknown size reads as nothing rather than "0 bytes".
+            rows.Select(r => (r.Title, r.Size > 0 ? Format.Bytes(r.Size) : "", r.CheckFirst ? "Check First" : null)),
+            summary ?? $"Frees about {Format.Bytes(total)}. You can restore anything from the Recycle Bin.",
+            note, primary, destructive: true);
+
+    private static async Task<bool> ShowListAsync(XamlRoot root, string title, IEnumerable<(string Title, string Detail, string? Tag)> rows, string summary, string note,
+        string primary, bool destructive)
     {
         var resources = Application.Current.Resources;
         var list = new StackPanel { Spacing = 2 };
-        foreach (var (rowTitle, size, isCheckFirst) in rows)
+        foreach (var (rowTitle, detail, tagText) in rows)
         {
             var grid = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 6, 0, 6) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var name = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             name.Children.Add(new TextBlock { Text = rowTitle, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 330 });
-            if (isCheckFirst)
+            if (tagText is not null)
             {
                 var tag = new Border
                 {
                     Padding = new Thickness(6, 1, 6, 1),
                     CornerRadius = new CornerRadius(4),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = "Check First", FontSize = 11, FontWeight = FontWeights.SemiBold },
+                    Child = new TextBlock { Text = tagText, FontSize = 11, FontWeight = FontWeights.SemiBold },
                 };
                 tag.SetValue(Border.BackgroundProperty, Theme(root, "StatusCheckFillBrush"));
                 ((TextBlock)tag.Child).Foreground = Theme(root, "StatusCheckTextBrush");
                 name.Children.Add(tag);
             }
             grid.Children.Add(name);
-            // An unknown size reads as nothing rather than "0 bytes".
-            var sizeText = new TextBlock { Text = size > 0 ? Format.Bytes(size) : "", Foreground = Theme(root, "TextSecondaryBrush") };
-            Grid.SetColumn(sizeText, 1);
-            grid.Children.Add(sizeText);
+            var detailText = new TextBlock { Text = detail, Foreground = Theme(root, "TextSecondaryBrush") };
+            Grid.SetColumn(detailText, 1);
+            grid.Children.Add(detailText);
             list.Children.Add(grid);
         }
 
         var content = new StackPanel { Spacing = 12, MinWidth = 440 };
         content.Children.Add(new TextBlock
         {
-            Text = summary ?? $"Frees about {Format.Bytes(total)}. You can restore anything from the Recycle Bin.",
+            Text = summary,
             TextWrapping = TextWrapping.Wrap,
         });
         content.Children.Add(new Border
@@ -217,8 +241,9 @@ public static class ConfirmDialog
             Content = content,
             PrimaryButtonText = primary,
             CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
-            PrimaryButtonStyle = (Style)resources["DestructiveButtonStyle"],
+            // A stray Enter never removes anything; it may start an update.
+            DefaultButton = destructive ? ContentDialogButton.Close : ContentDialogButton.Primary,
+            PrimaryButtonStyle = (Style)resources[destructive ? "DestructiveButtonStyle" : "PrimaryButtonStyle"],
             CloseButtonStyle = (Style)resources["SecondaryButtonStyle"],
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
