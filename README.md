@@ -186,13 +186,7 @@ cd tidy
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how the code is laid out and the rules for changes.
 
-## Credits
-
-Tidy is based on [Purge for Mac](https://github.com/jithin-sabu/purge-app) by Jithin Sabu, used under the MIT License.
-Its deletion-safety approach, safety tiers and many explanations come from Purge.
-Tidy is an independent project and is not affiliated with Purge.
-See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE).
+Third-party licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

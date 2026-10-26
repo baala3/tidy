@@ -227,7 +227,7 @@ ${startupRows}
     ${chips(startup.never)}
   </main>
   <footer class="site-footer">
-    <span>Generated from Tidy ${escape(version)}. Based on <a href="https://github.com/jithin-sabu/purge-app">Purge for Mac</a> by Jithin Sabu (MIT).</span>
+    <span>Generated from Tidy ${escape(version)}.</span>
     <nav>
       <a href="./">Home</a>
       <a href="${repo}/blob/main/docs/safety-notes.md">Safety notes</a>
