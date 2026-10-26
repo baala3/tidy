@@ -89,16 +89,18 @@
             <InfoBar.ActionButton>
                 <HyperlinkButton Content="Review leftovers" Click="OnReviewLeftovers" Visibility="{x:Bind Vm.ResultHasLeftovers, Mode=OneWay}" />
             </InfoBar.ActionButton>
-            <ItemsControl ItemsSource="{x:Bind Vm.ResultFailures}" Margin="0,0,0,12" Visibility="{x:Bind Vm.ResultHasFailures, Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:AppProblem">
-                        <StackPanel Margin="0,2">
-                            <TextBlock Text="{x:Bind Name}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
-                            <TextBlock Text="{x:Bind Reason}" Style="{StaticResource CaptionSecondaryStyle}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ScrollViewer Style="{StaticResource InfoBarScrollStyle}" Visibility="{x:Bind Vm.ResultHasFailures, Mode=OneWay}">
+                <ItemsControl ItemsSource="{x:Bind Vm.ResultFailures}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AppProblem">
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{x:Bind Name}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                                <TextBlock Text="{x:Bind Reason}" Style="{StaticResource CaptionSecondaryStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </InfoBar>
 
         <ListView Grid.Row="4" ItemsSource="{x:Bind Vm.Visible}" SelectionMode="None" IsItemClickEnabled="True"

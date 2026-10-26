@@ -18,6 +18,10 @@ public sealed partial class WindowsViewModel : ObservableObject
     [ObservableProperty] public partial bool IsResultOpen { get; set; }
     [ObservableProperty] public partial string ResultTitle { get; private set; } = "";
     [ObservableProperty] public partial string ResultMessage { get; private set; } = "";
+    /// <summary>The raw error when nothing could run, kept apart from ResultMessage because it can run long.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasResultProblem))]
+    public partial string ResultProblem { get; private set; } = "";
+    public bool HasResultProblem => ResultProblem.Length > 0;
     [ObservableProperty] public partial bool ResultHasFailures { get; private set; }
     public ObservableCollection<CleanFailure> ResultFailures { get; } = [];
 
@@ -79,6 +83,7 @@ public sealed partial class WindowsViewModel : ObservableObject
         ResultFailures.Clear();
         foreach (var failure in result.Failures) ResultFailures.Add(failure);
         ResultHasFailures = result.Failures.Count > 0;
+        ResultProblem = "";
         ResultTitle = result.Removed.Count == 0 ? "Nothing was cleaned" : $"Freed {Format.Bytes(result.FreedBytes)}";
         ResultMessage = result.Removed.Count == 0
             ? "The reasons are below."
@@ -91,7 +96,8 @@ public sealed partial class WindowsViewModel : ObservableObject
         ResultFailures.Clear();
         ResultHasFailures = false;
         ResultTitle = "Nothing changed";
-        ResultMessage = problem;
+        ResultMessage = "";
+        ResultProblem = problem;
         IsResultOpen = true;
     }
 

@@ -143,6 +143,23 @@
                 <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
             </Style>
 
+            <!-- Holds an InfoBar's failure list or raw error text, which can run long; past the cap it
+                 scrolls so the close button and the page below stay in reach. -->
+            <Style x:Key="InfoBarScrollStyle" TargetType="ScrollViewer">
+                <Setter Property="MaxHeight" Value="200" />
+                <Setter Property="Margin" Value="0,0,0,12" />
+                <Setter Property="Padding" Value="0,0,16,0" />
+                <Setter Property="HorizontalScrollMode" Value="Disabled" />
+                <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+                <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            </Style>
+            <!-- Matches the InfoBar's own message text, for messages shown inside InfoBarScrollStyle. -->
+            <Style x:Key="InfoBarMessageStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource InfoBarMessageForeground}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="IsTextSelectionEnabled" Value="True" />
+            </Style>
+
             <!-- A list row drawn as a card: the hover shade comes from ListViewItemBackgroundPointerOver. -->
             <Style x:Key="CardListViewItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                 <Setter Property="Background" Value="{ThemeResource SurfaceCardBrush}" />

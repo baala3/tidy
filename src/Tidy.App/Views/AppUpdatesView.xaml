@@ -58,20 +58,26 @@
         <InfoBar Grid.Row="2" Margin="0,0,0,10" IsOpen="{x:Bind Vm.IsResultOpen, Mode=TwoWay}"
                  Title="{x:Bind Vm.ResultTitle, Mode=OneWay}" Message="{x:Bind Vm.ResultMessage, Mode=OneWay}"
                  Severity="{x:Bind ResultSeverity(Vm.ResultHasFailures), Mode=OneWay}">
-            <ItemsControl ItemsSource="{x:Bind Vm.ResultFailures}" Margin="0,0,0,12" Visibility="{x:Bind Vm.ResultHasFailures, Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:AppProblem">
-                        <StackPanel Margin="0,2">
-                            <TextBlock Text="{x:Bind Name}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
-                            <TextBlock Text="{x:Bind Reason}" Style="{StaticResource CaptionSecondaryStyle}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ScrollViewer Style="{StaticResource InfoBarScrollStyle}" Visibility="{x:Bind Vm.ResultHasFailures, Mode=OneWay}">
+                <ItemsControl ItemsSource="{x:Bind Vm.ResultFailures}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AppProblem">
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{x:Bind Name}" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                                <TextBlock Text="{x:Bind Reason}" Style="{StaticResource CaptionSecondaryStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </InfoBar>
 
         <InfoBar Grid.Row="3" Margin="0,0,0,10" IsOpen="{x:Bind Vm.HasProblem, Mode=OneWay}" IsClosable="False" Severity="Warning"
-                 Title="Couldn't check for updates" Message="{x:Bind Vm.ProblemText, Mode=OneWay}" />
+                 Title="Couldn't check for updates">
+            <ScrollViewer Style="{StaticResource InfoBarScrollStyle}">
+                <TextBlock Text="{x:Bind Vm.ProblemText, Mode=OneWay}" Style="{StaticResource InfoBarMessageStyle}" />
+            </ScrollViewer>
+        </InfoBar>
 
         <ListView Grid.Row="4" ItemsSource="{x:Bind Vm.Visible}" SelectionMode="None" IsItemClickEnabled="True"
                   ItemClick="OnItemClick" Visibility="{x:Bind Vm.ShowList, Mode=OneWay}"
