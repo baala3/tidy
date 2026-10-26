@@ -8,7 +8,40 @@
             <StackPanel Padding="{StaticResource PagePadding}" Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
                 <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" Margin="0,0,0,20" />
 
-                <TextBlock Text="Appearance" Style="{StaticResource GroupHeaderStyle}" Margin="2,0,0,4" />
+                <TextBlock Text="Tidy Pro" Style="{StaticResource GroupHeaderStyle}" Margin="2,0,0,4" />
+                <InfoBar x:Name="LicenseProblem" IsClosable="True" />
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <Grid ColumnSpacing="16" Padding="20,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE8D7;" FontSize="20" Foreground="{ThemeResource TextSecondaryBrush}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="EditionTitle" Style="{StaticResource RowTitleStyle}" />
+                                <TextBlock x:Name="EditionDetail" TextWrapping="Wrap" Style="{StaticResource CaptionSecondaryStyle}" />
+                            </StackPanel>
+                            <Button Grid.Column="2" x:Name="BuyButton" Content="Buy Pro" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center" Click="OnBuyClick" />
+                            <Button Grid.Column="2" x:Name="RemoveKeyButton" Content="Remove Key" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center" Click="OnRemoveKeyClick" />
+                        </Grid>
+                        <StackPanel x:Name="KeyEntry">
+                            <Border Height="1" Background="{ThemeResource BorderSubtleBrush}" />
+                            <Grid ColumnSpacing="8" Padding="20,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="KeyBox" PlaceholderText="Paste your license key" AutomationProperties.Name="License key"
+                                         TextChanged="OnKeyChanged" Paste="OnKeyPaste" KeyDown="OnKeyDown" />
+                                <Button Grid.Column="1" x:Name="UnlockButton" Content="Unlock Pro" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="False" Click="OnUnlockClick" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Appearance" Style="{StaticResource GroupHeaderStyle}" Margin="2,20,0,4" />
                 <Border Style="{StaticResource CardStyle}" Padding="20,16">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
