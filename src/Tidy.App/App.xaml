@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generated tokens mirror purge-app's docs/design-system.md: warm graphite neutrals,
-     Okabe-Ito chart colours, graphite as the one accent. -->
 <Application
     x:Class="Tidy.App.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

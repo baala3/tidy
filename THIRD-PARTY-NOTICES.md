@@ -1,11 +1,6 @@
 # Third-party notices
 
-Tidy is based on [Purge for Mac](https://github.com/jithin-sabu/purge-app) by Jithin Sabu.
-The deletion-safety approach, the safety tiers and many of the plain-language explanations are adapted from it.
-Tidy is an independent project and is not affiliated with or endorsed by Purge or its author.
-Tidy does not use the Purge name, icon or website.
-
-Purge is distributed under the MIT License:
+Portions of Tidy are adapted from [Purge](https://github.com/jithin-sabu/purge-app), distributed under the MIT License:
 
 ```
 MIT License
