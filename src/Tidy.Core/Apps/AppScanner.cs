@@ -112,7 +112,7 @@ public sealed class AppScanner(UserLocations locations, AppCatalog catalog)
         package.SignatureKind != PackageSignatureKind.System &&
         !catalog.IsProtectedPackage(package.Id.Name);
 
-    private static string? LogoPath(Package package)
+    internal static string? LogoPath(Package package)
     {
         try
         {

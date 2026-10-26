@@ -74,6 +74,7 @@ const nav = ({ home, solid }) => `<nav class="nav${solid ? " solid" : ""}" id="n
 
 const catalog = json("src/Tidy.Core/Catalog/catalog.json");
 const apps = json("src/Tidy.Core/Apps/apps.json");
+const startup = json("src/Tidy.Core/Startup/startup.json");
 const policy = read("src/Tidy.Core/Safety/DeletionSafetyPolicy.cs");
 
 // The fragments list is a C# collection expression of string literals.
@@ -85,6 +86,8 @@ const tag = (tier) =>
   tier === "safe" ? '<span class="tag safe">Safe to Clean</span>' : '<span class="tag check">Check First</span>';
 const appTag = (tier) =>
   tier === "safe" ? '<span class="tag safe">Safe to Remove</span>' : '<span class="tag check">Check First</span>';
+const startupTag = (tier) =>
+  tier === "safe" ? '<span class="tag safe">Safe to Turn Off</span>' : '<span class="tag check">Check First</span>';
 const prettyPath = (path) =>
   path
     .replace("{Local}", "%LOCALAPPDATA%")
@@ -107,6 +110,15 @@ const cacheRows = (scope) =>
 
 const artifactRows = Object.values(catalog.artifacts)
   .map((a) => `<tr><td><strong>${escape(a.name)}</strong></td><td colspan="2">${escape(a.explanation)}</td></tr>`)
+  .join("\n");
+
+const startupRows = startup.known
+  .map(
+    (e) =>
+      `<tr><td><strong>${escape(e.name ?? e.match[0])}</strong><br>${startupTag(e.tier)}</td><td>${escape(e.explanation)}</td><td>${e.match
+        .map((m) => `<code>${escape(m)}</code>`)
+        .join("<br>")}</td></tr>`
+  )
   .join("\n");
 
 const preinstalledRows = apps.preinstalled
@@ -193,6 +205,12 @@ ${catalog.windowsCleanup.map((e) => `<tr><td><strong>${escape(e.name)}</strong><
 ${preinstalledRows}
     </tbody></table>
 
+    <h2>Startup</h2>
+    <p class="note">Everything that starts when you sign in: Run keys, the Startup folders, Store apps' startup tasks, and Task Scheduler tasks that run at sign-in (except Windows' own). Turning one off flips the switch Task Manager, Settings or Task Scheduler already has, so nothing is deleted and it can be turned back on there. Entries that start for everyone on the PC need administrator permission. Tidy shows only measured numbers: what each one's programs use now, and what Windows recorded them using at your last sign-in. An entry whose program is gone is Safe to Turn Off; one Tidy doesn't know is Check First.</p>
+    <table class="table"><thead><tr><th>Entry</th><th>Why</th><th>Program or entry name</th></tr></thead><tbody>
+${startupRows}
+    </tbody></table>
+
     <h2>Never touched</h2>
     <p class="note">Your profile, AppData, Documents, Desktop, Downloads, Pictures, Music, Videos and OneDrive folders themselves; Windows, Program Files and ProgramData; credential, certificate and key stores; Store app data; and Tidy's own settings.</p>
     <p class="note">Any path containing one of these words is refused, so password managers and sign-in state are never offered:</p>
@@ -203,6 +221,10 @@ ${preinstalledRows}
     ${chips([...apps.neverStore.map((p) => p + "*"), ...apps.neverStoreSuffixes.map((s) => "*" + s)])}
     <p class="note" style="margin-top:16px">Desktop programs whose name contains:</p>
     ${chips(apps.neverDesktop)}
+
+    <h2>Startup entries never offered</h2>
+    <p class="note">Windows Security, antivirus, input methods and drivers' helpers, by program, plus anything Windows itself starts, anything installed into the driver store, and Store apps on the list above:</p>
+    ${chips(startup.never)}
   </main>
   <footer class="site-footer">
     <span>Generated from Tidy ${escape(version)}. Based on <a href="https://github.com/jithin-sabu/purge-app">Purge for Mac</a> by Jithin Sabu (MIT).</span>
@@ -225,7 +247,7 @@ writeFileSync(join(out, "index.html"), fill(read("site/index.html")));
 writeFileSync(join(out, "safety.html"), safety);
 cpSync(join(root, "scripts", "install.ps1"), join(out, "install.ps1"));
 writeFileSync(join(out, ".nojekyll"), "");
-console.log(`Built _site for Tidy ${version}: ${catalog.entries.length} cache entries, ${apps.preinstalled.length} preinstalled apps, ${fragments.length} protected fragments.`);
+console.log(`Built _site for Tidy ${version}: ${catalog.entries.length} cache entries, ${apps.preinstalled.length} preinstalled apps, ${startup.known.length} startup entries, ${fragments.length} protected fragments.`);
 
 if (serve) {
   const port = Number(process.env.PORT ?? 8080);

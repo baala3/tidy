@@ -13,6 +13,7 @@ using Tidy.Core.Safety;
 using Tidy.Core.Scanning;
 using Tidy.Core.Scheduling;
 using Tidy.Core.Settings;
+using Tidy.Core.Startup;
 using Tidy.Core.VirtualDisks;
 using Tidy.Core.WindowsCleanup;
 
@@ -52,6 +53,7 @@ public sealed partial class AppState : ObservableObject
     public BulkObservableCollection<LargeFileViewModel> OneDriveFiles { get; } = [];
     public BulkObservableCollection<VirtualDiskViewModel> VirtualDisks { get; } = [];
     public BulkObservableCollection<LeftoverViewModel> Leftovers { get; } = [];
+    public BulkObservableCollection<StartupItemViewModel> Startup { get; } = [];
 
     /// <summary>Every handler in the catalog, sized once the user checks with administrator rights.</summary>
     public IReadOnlyList<WindowsCleanupItemViewModel> WindowsItems { get; } =
@@ -78,6 +80,12 @@ public sealed partial class AppState : ObservableObject
     [ObservableProperty] public partial DateTime? InstallersScannedUtc { get; private set; }
     [ObservableProperty] public partial bool IsScanningLeftovers { get; private set; }
     [ObservableProperty] public partial DateTime? LeftoversScannedUtc { get; private set; }
+    [ObservableProperty] public partial bool IsScanningStartup { get; private set; }
+    [ObservableProperty] public partial bool IsMeasuringStartup { get; private set; }
+    [ObservableProperty] public partial DateTime? StartupScannedUtc { get; private set; }
+    [ObservableProperty] public partial bool IsCheckingSignIn { get; private set; }
+    /// <summary>Windows' records of the last sign-in, once read with administrator permission.</summary>
+    [ObservableProperty] public partial IReadOnlyList<SignInProcess>? SignInRecords { get; private set; }
     [ObservableProperty] public partial bool IsScanningOneDrive { get; private set; }
     [ObservableProperty] public partial DateTime? OneDriveScannedUtc { get; private set; }
     [ObservableProperty] public partial bool IsOneDriveRunning { get; private set; }
@@ -168,6 +176,7 @@ public sealed partial class AppState : ObservableObject
             await ScanAppsAsync();
             await ScanInstallersAsync();
             await ScanLeftoversAsync();
+            await ScanStartupAsync();
             // Last: listing a OneDrive folder waits on the OneDrive app, so a stuck one can't hold up the rest.
             await ScanOneDriveAsync();
         }
@@ -362,6 +371,7 @@ public sealed partial class AppState : ObservableObject
                         break;
                     case ElevatedMessageType.Progress:
                     case ElevatedMessageType.Done:
+                    case ElevatedMessageType.SignIn:
                         break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(message));
@@ -412,6 +422,7 @@ public sealed partial class AppState : ObservableObject
                         NotifyTotals();
                         break;
                     case ElevatedMessageType.Size:
+                    case ElevatedMessageType.SignIn:
                         break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(message));
@@ -555,6 +566,107 @@ public sealed partial class AppState : ObservableObject
         {
             if (!cancel.IsCancellationRequested) IsScanningLeftovers = false;
         }
+    }
+
+    private CancellationTokenSource? _startupScan;
+    private readonly StartupScanner _startupScanner = new(StartupCatalog.Default, AppCatalog.Default);
+
+    /// <summary>Lists what starts with Windows, then watches the running ones for a few seconds to measure what they use.</summary>
+    public async Task ScanStartupAsync()
+    {
+        var cancel = Restart(ref _startupScan);
+        IsScanningStartup = true;
+        try
+        {
+            var found = await Task.Run(() => _startupScanner.Scan(cancel.Token).ToList(), cancel.Token);
+            var existing = Startup.ToDictionary(i => i.Id, StringComparer.Ordinal);
+            Startup.ReplaceAll(found.Select(item =>
+            {
+                if (!existing.TryGetValue(item.Id, out var row)) return new StartupItemViewModel(item);
+                row.Update(item);
+                return row;
+            }));
+            StartupScannedUtc = DateTime.UtcNow;
+            ApplySignIn();
+            NotifyTotals();
+            IsScanningStartup = false;
+
+            IsMeasuringStartup = true;
+            var costs = await Task.Run(() => StartupCost.SampleAsync(found, cancel.Token), cancel.Token);
+            foreach (var row in Startup) row.SetRunning(costs.GetValueOrDefault(row.Id));
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            if (!cancel.IsCancellationRequested)
+            {
+                IsScanningStartup = false;
+                IsMeasuringStartup = false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Turns an entry on or off. Entries for everyone go through the administrator helper; a
+    /// task this account can't change gets a second try there too. Returns why it failed, or null.
+    /// </summary>
+    public async Task<string?> SetStartupEnabledAsync(StartupItemViewModel row, bool enable)
+    {
+        row.IsSwitching = true;
+        try
+        {
+            var item = row.Item;
+            string? problem;
+            if (item.ForEveryone)
+            {
+                problem = await SwitchElevatedAsync(item, enable);
+            }
+            else
+            {
+                problem = await Task.Run(() => StartupSwitch.Apply(_startupScanner.Places, item, enable, DateTime.UtcNow));
+                if (problem is not null && item.Source == StartupSource.ScheduledTask) problem = await SwitchElevatedAsync(item, enable);
+            }
+            if (problem is null) row.SetEnabled(enable);
+            NotifyTotals();
+            return problem;
+        }
+        finally
+        {
+            row.IsSwitching = false;
+        }
+    }
+
+    private static async Task<string?> SwitchElevatedAsync(StartupItem item, bool enable)
+    {
+        var switched = await ElevatedStartup.SetEnabledAsync([item], enable);
+        return switched.Problem ?? switched.Errors.GetValueOrDefault(item.Id);
+    }
+
+    /// <summary>Reads what Windows recorded at the last sign-in, which needs administrator permission. Returns why it didn't, or null.</summary>
+    public async Task<string?> CheckSignInAsync()
+    {
+        IsCheckingSignIn = true;
+        try
+        {
+            var records = await ElevatedStartup.ReadSignInAsync();
+            if (records.Problem is not null) return records.Problem;
+            SignInRecords = records.Processes;
+            ApplySignIn();
+            return null;
+        }
+        finally
+        {
+            IsCheckingSignIn = false;
+        }
+    }
+
+    private void ApplySignIn()
+    {
+        if (SignInRecords is not { } records) return;
+        var costs = StartupCost.AtSignIn(Startup.Select(r => r.Item).ToList(), records);
+        foreach (var row in Startup) row.SetSignIn(costs.GetValueOrDefault(row.Id));
     }
 
     public async Task<CleanResult> RecycleLeftoversAsync(IReadOnlyList<LeftoverViewModel> leftovers)

@@ -60,6 +60,10 @@ public partial class App : Application
 
     public static ViewModels.LeftoversViewModel Leftovers => _leftovers ??= new(State);
 
+    private static ViewModels.StartupViewModel? _startup;
+
+    public static ViewModels.StartupViewModel Startup => _startup ??= new(State);
+
     private static ViewModels.SpaceMapViewModel? _spaceMap;
 
     public static ViewModels.SpaceMapViewModel SpaceMap => _spaceMap ??= new(State);

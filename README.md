@@ -114,6 +114,15 @@ Tidy runs on Windows 10 (version 2004) and Windows 11, on x64 and Arm64.
 - A folder is listed only on strong evidence: a folder the app registered with Windows, its publisher and name together, or its whole name. A folder that merely shares a word with an app is left out, and so is anything an installed or running app could be using.
 - Everything is Check First and nothing is selected for you. Folders in ProgramData and Program Files need an administrator, so Tidy shows them for you to remove yourself.
 
+### Startup
+
+- Everything that starts when you sign in: Run keys, the Startup folders, Store apps' startup tasks, and Task Scheduler tasks that run at sign-in, which Task Manager leaves out.
+- Each one shows the app it belongs to, when it was added or turned off where Windows records that, and what its programs use now: memory, and CPU measured over a few seconds.
+- Check Sign-in reads what Windows recorded each one using in the first minutes after your last sign-in, CPU time and data read from disk. It asks for administrator permission and only reads.
+- Turning one off flips the same switch Task Manager, Settings or Task Scheduler has, so nothing is deleted and you can turn it back on there. One that starts for everyone on the PC asks for administrator permission.
+- Each is Safe to Turn Off or Check First with a note, and one whose program is gone is safe. Windows Security, antivirus, input methods and drivers' helpers are never listed.
+- Tidy promises no speed-up. It shows only numbers it measured.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/apps-dark.png">
   <img src="docs/screenshots/apps-light.png" width="760" alt="Apps: installed apps with when each was last opened, and preinstalled extras tagged">
@@ -149,6 +158,7 @@ Tidy deletes files, so it is built to be sure rather than thorough.
 - Files go to the Recycle Bin. If the Recycle Bin is off for a drive, or an item is too big for it, Tidy leaves the item alone rather than delete it for good.
 - The Windows page is the exception, and says so: Windows' own Disk Cleanup removes those files, they can't go to the Recycle Bin, and Windows asks for administrator permission each time.
 - The Space Map's fast scan also runs with administrator permission, and only reads: it opens the drive for reading and takes nothing but a drive letter.
+- The Startup page deletes nothing: it turns entries off with Windows' own switch, and its administrator helper only accepts entries its own scan finds.
 - An automatic clean takes only what is marked Safe to Clean, and nothing runs in the background unless you turn it on.
 - Tidy collects no data.
   Its one network request asks GitHub for the latest release, when it opens and once a day, and sends nothing about your PC.

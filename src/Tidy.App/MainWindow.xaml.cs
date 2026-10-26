@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
         ["windows"] = (typeof(WindowsPage), null),
         ["apps"] = (typeof(AppsPage), null),
         ["leftovers"] = (typeof(LeftoversPage), null),
+        ["startup"] = (typeof(StartupPage), null),
         ["history"] = (typeof(HistoryPage), null),
         ["settings"] = (typeof(SettingsPage), null),
         ["about"] = (typeof(AboutPage), null),
@@ -132,13 +133,18 @@ public sealed partial class MainWindow : Window
         VirtualDisksSize.Text = state.VirtualDisksReclaimableBytes > 0 ? Format.Bytes(state.VirtualDisksReclaimableBytes) : "";
         AppsSize.Text = state.Apps.Count > 0 ? Format.Bytes(state.AppsBytes) : "";
         LeftoversSize.Text = state.Leftovers.Count > 0 ? Format.Bytes(state.LeftoversBytes) : "";
+        // Startup is about what runs, not space: how many items start with Windows.
+        var startsOn = state.Startup.Count(i => i.IsEnabled);
+        StartupCount.Text = state.Startup.Count > 0 ? $"{startsOn:N0} on" : "";
         RecycleBinSize.Text = Format.Bytes(state.RecycleBinBytes);
     }
 
     private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        if (args.SelectedItem is NavigationViewItem { Tag: string tag } && tag != _currentTag && Pages.TryGetValue(tag, out var target))
+        if (args.SelectedItem is NavigationViewItem { Tag: string tag } item && tag != _currentTag && Pages.TryGetValue(tag, out var target))
         {
+            // On a short window the list scrolls; keep the page you're on in sight, also when opened from a notification.
+            item.StartBringIntoView();
             _currentTag = tag;
             ContentFrame.Navigate(target.Page, target.Parameter, new EntranceNavigationTransitionInfo());
         }
