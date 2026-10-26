@@ -59,6 +59,13 @@ public sealed partial class AboutPage : Page
         UpdateAction.IsEnabled = !_updates.IsBusy;
     }
 
+    private void OnLicenseClick(object sender, RoutedEventArgs e) => OpenShipped("LICENSE.txt");
+
+    private void OnNoticesClick(object sender, RoutedEventArgs e) => OpenShipped("THIRD-PARTY-NOTICES.txt");
+
+    // Both files are copied beside Tidy.exe at build time.
+    private static void OpenShipped(string name) => Shell.Open(Path.Combine(AppContext.BaseDirectory, name));
+
     private void OnNotesClick(object sender, RoutedEventArgs e)
     {
         if (_updates.Release is { } release) Shell.OpenUrl(release.Page.ToString());
