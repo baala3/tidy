@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Tidy.App.Services;
 using Tidy.App.ViewModels;
+using Tidy.Core.Licensing;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace Tidy.App.Views;
@@ -66,6 +67,7 @@ public sealed partial class OneDrivePage : Page
     {
         var files = Vm.SelectedFiles();
         if (files.Count == 0) return;
+        if (!await UpgradeDialog.AllowsAsync(XamlRoot, Feature.OneDrive)) return;
         if (await ConfirmDialog.ConfirmFreeUpAsync(XamlRoot, files)) await Vm.FreeUpAsync(files);
     }
 

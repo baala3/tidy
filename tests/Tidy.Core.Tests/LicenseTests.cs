@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using Tidy.Core.Licensing;
+using Tidy.Core.Settings;
 
 namespace Tidy.Core.Tests;
 
@@ -143,5 +144,45 @@ public sealed class LicenseTests
         {
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
         }
+    }
+}
+
+public sealed class EntitlementsTests
+{
+    [Fact]
+    public void FreeKeepsEveryFreeFeatureAndProUnlocksTheRest()
+    {
+        foreach (var feature in Enum.GetValues<Feature>())
+        {
+            Assert.True(Entitlements.Allows(feature, isPro: true));
+            Assert.Equal(!Entitlements.NeedsPro(feature), Entitlements.Allows(feature, isPro: false));
+        }
+        Assert.False(Entitlements.Allows(Feature.AutomaticCleaning, isPro: false));
+    }
+
+    [Fact]
+    public void LosingProTurnsAutomaticCleaningOffAndSaysWhy()
+    {
+        var settings = new AppSettings { AutoClean = CleanSchedule.Weekly, LowSpaceAlerts = true };
+
+        Assert.True(Entitlements.Enforce(settings, isPro: false));
+
+        Assert.Equal(CleanSchedule.Off, settings.AutoClean);
+        Assert.True(settings.AutoCleanStoppedWithoutPro);
+        // The low-space warning stays free.
+        Assert.True(settings.LowSpaceAlerts);
+    }
+
+    [Theory]
+    [InlineData(CleanSchedule.Weekly, true)]
+    [InlineData(CleanSchedule.Off, false)]
+    public void EnforceChangesNothingWhenThereIsNothingToStop(CleanSchedule schedule, bool isPro)
+    {
+        var settings = new AppSettings { AutoClean = schedule };
+
+        Assert.False(Entitlements.Enforce(settings, isPro));
+
+        Assert.Equal(schedule, settings.AutoClean);
+        Assert.False(settings.AutoCleanStoppedWithoutPro);
     }
 }

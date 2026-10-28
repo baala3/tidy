@@ -11,6 +11,9 @@ public sealed partial class LicenseState : ObservableObject
 {
     public const string BuyUrl = "https://baala3.github.io/tidy/#pro";
 
+    // Placeholder until the Paddle product exists (#31); the site's pricing page must match it.
+    public const string Price = "$24";
+
     private readonly string _folder;
     private readonly int _appMajor;
 
@@ -33,6 +36,8 @@ public sealed partial class LicenseState : ObservableObject
     }
 
     public bool IsPro => License is not null;
+
+    public bool Allows(Feature feature) => Entitlements.Allows(feature, IsPro);
 
     /// <summary>Saves <paramref name="key"/> if it unlocks Pro; otherwise returns why it doesn't and changes nothing.</summary>
     public string? Activate(string key)

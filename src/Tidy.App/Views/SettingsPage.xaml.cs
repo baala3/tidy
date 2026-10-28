@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Tidy.App.Services;
+using Tidy.Core.Licensing;
 using Tidy.Core.Scheduling;
 using Tidy.Core.Settings;
 
@@ -12,6 +13,9 @@ public sealed partial class SettingsPage : Page
 {
     /// <summary>False while the page sets its own controls, so that doesn't count as the user changing them.</summary>
     private bool _ready;
+
+    /// <summary>Set before navigating here from the upgrade dialog's Enter Key, so the page opens ready for a paste.</summary>
+    public static bool FocusKeyOnLoad { get; set; }
 
     public SettingsPage()
     {
@@ -25,7 +29,22 @@ public sealed partial class SettingsPage : Page
         UpdatesSwitch.IsOn = settings.CheckForUpdates;
         ShowLicense();
         if (App.License.Problem.Length > 0) ShowLicenseProblem("Your saved key doesn't unlock Pro", App.License.Problem, InfoBarSeverity.Warning);
+        ScheduleStopped.IsOpen = settings.AutoCleanStoppedWithoutPro;
         _ready = true;
+        Loaded += (_, _) =>
+        {
+            if (!FocusKeyOnLoad) return;
+            FocusKeyOnLoad = false;
+            FocusKey();
+        };
+    }
+
+    /// <summary>Puts the cursor in the key box, or on Remove Key if this copy is Pro already.</summary>
+    public void FocusKey()
+    {
+        if (KeyEntry.Visibility == Visibility.Visible) KeyBox.Focus(FocusState.Programmatic);
+        else RemoveKeyButton.Focus(FocusState.Programmatic);
+        KeyEntry.StartBringIntoView();
     }
 
     private void ShowLicense()
@@ -89,6 +108,7 @@ public sealed partial class SettingsPage : Page
         LicenseProblem.IsOpen = false;
         KeyBox.Text = "";
         ShowLicense();
+        if (ScheduleStopped.IsOpen) ScheduleStopped.IsOpen = false;
         // The key box is gone now; keep focus in this card rather than let it fall to the next one.
         RemoveKeyButton.Focus(FocusState.Programmatic);
     }
@@ -99,6 +119,19 @@ public sealed partial class SettingsPage : Page
         App.License.Remove();
         LicenseProblem.IsOpen = false;
         ShowLicense();
+        if (!await App.State.EnforceEntitlementsAsync(App.License.IsPro)) return;
+        _ready = false;
+        AutoCleanBox.SelectedIndex = (int)App.State.Settings.AutoClean;
+        _ready = true;
+        ScheduleStopped.IsOpen = true;
+        ShowLastClean();
+    }
+
+    private void OnScheduleStoppedClosed(InfoBar sender, InfoBarClosedEventArgs args)
+    {
+        if (!App.State.Settings.AutoCleanStoppedWithoutPro) return;
+        App.State.Settings.AutoCleanStoppedWithoutPro = false;
+        App.State.SaveSettings();
     }
 
     private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
@@ -122,7 +155,16 @@ public sealed partial class SettingsPage : Page
         if (!_ready) return;
         var settings = App.State.Settings;
         var before = settings.AutoClean;
-        settings.AutoClean = (CleanSchedule)AutoCleanBox.SelectedIndex;
+        var schedule = (CleanSchedule)AutoCleanBox.SelectedIndex;
+        if (schedule != CleanSchedule.Off && !await UpgradeDialog.AllowsAsync(XamlRoot, Feature.AutomaticCleaning))
+        {
+            _ready = false;
+            AutoCleanBox.SelectedIndex = (int)before;
+            _ready = true;
+            return;
+        }
+        settings.AutoClean = schedule;
+        if (schedule != CleanSchedule.Off) ScheduleStopped.IsOpen = false;
         await ApplyBackgroundTaskAsync(() =>
         {
             settings.AutoClean = before;

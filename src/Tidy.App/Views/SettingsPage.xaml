@@ -2,7 +2,8 @@
 <Page
     x:Class="Tidy.App.Views.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Tidy.App.Views">
     <ScrollViewer>
         <Grid>
             <StackPanel Padding="{StaticResource PagePadding}" Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
@@ -89,6 +90,8 @@
 
                 <TextBlock Text="Automatic cleaning" Style="{StaticResource GroupHeaderStyle}" Margin="2,20,0,4" />
                 <InfoBar x:Name="ScheduleProblem" Severity="Error" Title="Tidy couldn't change its scheduled task" IsClosable="True" />
+                <InfoBar x:Name="ScheduleStopped" Severity="Informational" Title="Automatic cleaning was turned off" IsClosable="True" Closed="OnScheduleStoppedClosed"
+                         Message="This PC no longer has Tidy Pro, so caches aren't cleaned on a schedule. The low-space warning still works." />
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>
                         <Grid ColumnSpacing="16" Padding="20,16">
@@ -99,7 +102,10 @@
                             </Grid.ColumnDefinitions>
                             <FontIcon Glyph="&#xE787;" FontSize="20" Foreground="{ThemeResource TextSecondaryBrush}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="Clean caches automatically" Style="{StaticResource RowTitleStyle}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="Clean caches automatically" Style="{StaticResource RowTitleStyle}" />
+                                    <local:ProBadge />
+                                </StackPanel>
                                 <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionSecondaryStyle}"
                                            Text="Cleans only what App Caches and Dev Tools mark Safe to Clean, never project folders or backups. Everything goes to the Recycle Bin, and a browser or app that is open is skipped until it closes." />
                             </StackPanel>

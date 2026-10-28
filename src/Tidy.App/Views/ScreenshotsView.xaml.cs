@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Tidy.App.Services;
 using Tidy.App.ViewModels;
+using Tidy.Core.Licensing;
 
 namespace Tidy.App.Views;
 
@@ -37,6 +38,7 @@ public sealed partial class ScreenshotsView : UserControl
     {
         var removals = Vm.SelectedRemovals();
         if (removals.Count == 0) return;
+        if (!await UpgradeDialog.AllowsAsync(XamlRoot, Feature.Screenshots)) return;
         if (await ConfirmDialog.ConfirmScreenshotsAsync(XamlRoot, removals, Vm.AllPhotos)) await Vm.RecycleAsync(removals);
     }
 

@@ -2,7 +2,8 @@
 <UserControl
     x:Class="Tidy.App.Views.PhotoListHeader"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Tidy.App.Views">
 
     <Grid ColumnSpacing="12">
         <Grid.ColumnDefinitions>
@@ -34,6 +35,7 @@
                                       Foreground="{ThemeResource OnActionPrimaryBrush}" />
                     </Grid>
                     <TextBlock Text="{x:Bind Vm.RecycleButtonText, Mode=OneWay}" />
+                    <local:ProBadge Foreground="{ThemeResource OnActionPrimaryBrush}" />
                 </StackPanel>
             </Button>
         </StackPanel>

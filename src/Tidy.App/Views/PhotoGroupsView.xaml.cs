@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Tidy.App.Services;
 using Tidy.App.ViewModels;
+using Tidy.Core.Licensing;
 
 namespace Tidy.App.Views;
 
@@ -46,6 +47,7 @@ public sealed partial class PhotoGroupsView : UserControl
     {
         var removals = Vm.SelectedRemovals();
         if (removals.Count == 0) return;
+        if (!await UpgradeDialog.AllowsAsync(XamlRoot, Vm.Mode == PhotoGroupsMode.Similar ? Feature.SimilarPhotos : Feature.MessagingApps)) return;
         if (await ConfirmDialog.ConfirmPhotosAsync(XamlRoot, removals, Vm.AllPhotos, Vm.Mode)) await Vm.RecycleAsync(removals);
     }
 

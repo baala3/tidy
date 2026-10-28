@@ -1,7 +1,9 @@
+using System.Reflection;
 using Tidy.Core.Apps;
 using Tidy.Core.Catalog;
 using Tidy.Core.Deletion;
 using Tidy.Core.Leftovers;
+using Tidy.Core.Licensing;
 using Tidy.Core.Platform;
 using Tidy.Core.Safety;
 using Tidy.Core.Scanning;
@@ -20,6 +22,9 @@ public static class BackgroundRun
     {
         var locations = UserLocations.Current();
         var settings = AppSettings.Load(locations.TidyData);
+        // The schedule is Pro, the low-space warning free. Settings says why the schedule stopped.
+        var license = new LicenseState(locations.TidyData, Assembly.GetExecutingAssembly().GetName().Version?.Major ?? 0);
+        if (Entitlements.Enforce(settings, license.IsPro)) settings.Save(locations.TidyData);
         if (!settings.NeedsBackgroundTask)
         {
             // Both were turned off but the task stayed, say because removing it failed; tidy up.
