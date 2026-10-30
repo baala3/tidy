@@ -10,6 +10,7 @@ public partial class App : Application
 
     public static AppState State { get; private set; } = null!;
     public static UpdateState Updates { get; private set; } = null!;
+    public static LicenseState License { get; private set; } = null!;
     public static MainWindow Window => ((App)Current)._window!;
 
     // One per tab and kept for the app's lifetime, so filters and scroll survive navigation.
@@ -81,6 +82,7 @@ public partial class App : Application
     {
         State = new AppState(DispatcherQueue.GetForCurrentThread());
         Updates = new UpdateState(DispatcherQueue.GetForCurrentThread(), State.Settings);
+        License = new LicenseState(State.Locations.TidyData, Updates.Current.Major);
         _window = new MainWindow();
         // Clicks on Tidy's notifications come here, including the one Windows started Tidy for.
         ToastActivator.Clicked += OnNotificationClicked;

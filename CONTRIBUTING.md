@@ -52,3 +52,11 @@ Every URL already in the field points there: the updater, `install.ps1`, the ins
   It runs when any of them change, after each release, and by hand.
 - Both use the `PUBLIC_REPO_TOKEN` secret: a fine-grained token for `baala3/tidy` only, with Contents read and write.
   It expires; when it does, publishing fails with a 401 until it is renewed.
+
+## License keys
+
+Tidy Pro keys are checked offline by `Tidy.Core/Licensing/LicenseVerifier.cs`, against the public key built into it.
+A key is `TIDY1.<payload>.<signature>`: base64url JSON (`id`, `email`, `edition`, `major`, `date`) and an ECDSA P-256 signature over the part before the last dot.
+`node scripts/license-key.mjs sign <private.pem> <email>` makes one by hand, for testing or a replacement.
+The private key is never in this repo: it lives in the purchase webhook's secrets and in the owner's password manager.
+If it leaks, make a new pair with `node scripts/license-key.mjs keypair`, put the new public key in `LicenseVerifier.cs`, and reissue every key.
