@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Tidy.App.Services;
 using Tidy.App.ViewModels;
+using Tidy.Core.Licensing;
 using Tidy.Core.SpaceMap;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
@@ -134,8 +135,16 @@ public sealed partial class SpaceMapPage : Page
         else await Vm.ScanAsync();
     }
 
+    // The view model refuses a fast scan without Pro, so the box stays clear; this says why.
+    private async void OnFastScanClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { IsChecked: true }) return;
+        await UpgradeDialog.AllowsAsync(XamlRoot, Feature.FastScan);
+    }
+
     private async void OnFastScanFromNote(object sender, RoutedEventArgs e)
     {
+        if (!await UpgradeDialog.AllowsAsync(XamlRoot, Feature.FastScan)) return;
         Vm.FastScan = true;
         await Vm.ScanAsync();
     }

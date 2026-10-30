@@ -87,6 +87,18 @@ public sealed partial class MainWindow : Window
         if (item is not null) Nav.SelectedItem = item;
     }
 
+    /// <summary>Shows Settings with the cursor in the license key box.</summary>
+    public void ShowLicenseKey()
+    {
+        if (ContentFrame.Content is SettingsPage settings)
+        {
+            settings.FocusKey();
+            return;
+        }
+        SettingsPage.FocusKeyOnLoad = true;
+        NavigateTo("settings");
+    }
+
     /// <summary>Restores the window if it was minimized and puts it in front, as a notification click should.</summary>
     public void BringToFront()
     {

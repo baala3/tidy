@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Tidy.App.Services;
+using Tidy.Core.Licensing;
 using Tidy.Core.Startup;
 
 namespace Tidy.App.ViewModels;
@@ -150,7 +151,12 @@ public sealed partial class StartupViewModel : ObservableObject
         row.SwitchRequested -= OnSwitchRequested;
     }
 
-    private async void OnSwitchRequested(StartupItemViewModel row, bool enable) => await SetEnabledAsync(row, enable);
+    // Turning an entry back on stays free, so going back to Free never strands what Pro turned off.
+    private async void OnSwitchRequested(StartupItemViewModel row, bool enable)
+    {
+        if (!enable && !await Views.UpgradeDialog.AllowsAsync(App.Window.Content.XamlRoot, Feature.StartupSwitches)) return;
+        await SetEnabledAsync(row, enable);
+    }
 
     private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
     {

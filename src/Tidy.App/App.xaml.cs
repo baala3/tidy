@@ -92,6 +92,13 @@ public partial class App : Application
         Updates.Start();
         // Like the Mac app: open and it scans everything, one category at a time.
         _ = State.ScanEverythingAsync();
+        // A schedule set up with Pro stops once the key is gone, say after moving to a new major version.
+        if (Core.Licensing.Entitlements.Enforce(State.Settings, License.IsPro))
+        {
+            State.SaveSettings();
+            // Otherwise the task stays for the low-space warning, and the next lines point it here.
+            if (!State.Settings.NeedsBackgroundTask) _ = State.ApplyBackgroundTaskAsync();
+        }
         // Points the task and notifications at this copy of Tidy, in case the app moved.
         if (State.Settings.NeedsBackgroundTask)
         {

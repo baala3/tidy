@@ -36,6 +36,9 @@ public sealed class AppSettings
     /// <summary>Clean the caches marked Safe to Clean on a schedule. Off until the user turns it on.</summary>
     public CleanSchedule AutoClean { get; set; } = CleanSchedule.Off;
 
+    /// <summary>Automatic cleaning was turned off because this PC no longer has Pro. Settings says so until it's dismissed.</summary>
+    public bool AutoCleanStoppedWithoutPro { get; set; }
+
     /// <summary>Show a notification when the Windows or profile drive runs low on space.</summary>
     public bool LowSpaceAlerts { get; set; }
 

@@ -64,12 +64,13 @@
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16" Margin="0,20,0,0">
             <ComboBox x:Name="TargetBox" MinWidth="280" SelectionChanged="OnTargetChanged" IsEnabled="{x:Bind Not(Vm.IsScanning), Mode=OneWay}"
                       AutomationProperties.Name="Drive or folder to scan" />
-            <CheckBox IsChecked="{x:Bind Vm.FastScan, Mode=TwoWay}" IsEnabled="{x:Bind Vm.CanFastScan, Mode=OneWay}" MinWidth="0"
+            <CheckBox IsChecked="{x:Bind Vm.FastScan, Mode=TwoWay}" IsEnabled="{x:Bind Vm.CanFastScan, Mode=OneWay}" MinWidth="0" Click="OnFastScanClick"
                       AutomationProperties.Name="Fast scan"
                       ToolTipService.ToolTip="Reads the drive's file table directly, which is much faster and sees every folder. Windows asks for administrator permission each time. NTFS drives only.">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="Fast scan" />
                     <FontIcon Glyph="&#xEA18;" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <local:ProBadge />
                 </StackPanel>
             </CheckBox>
         </StackPanel>
