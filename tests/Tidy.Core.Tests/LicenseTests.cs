@@ -25,6 +25,11 @@ public sealed class LicenseTests
         "TIDY1.eyJpZCI6InR4bl90ZXN0XzEiLCJlbWFpbCI6ImJ1eWVyQGV4YW1wbGUuY29tIiwiZWRpdGlvbiI6InBybyIsIm1ham9yIjoxLCJkYXRlIjoiMjAyNi0xMC0yNiJ9" +
         ".qinZc0kLDjs9RcnqRgq3sV0qWn982B7DuLtxuNKgBOSABkCx1WT9o8k0dN_wbZKlvZKtMMwqh0phnzG65rNvPQ";
 
+    // Made by services/license/src/key.js, the purchase webhook's signing code, with the same test key.
+    private const string ServerKey =
+        "TIDY1.eyJpZCI6InR4bl93b3JrZXJfMSIsImVtYWlsIjoiYnV5ZXJAZXhhbXBsZS5jb20iLCJlZGl0aW9uIjoicHJvIiwibWFqb3IiOjEsImRhdGUiOiIyMDI2LTEwLTI4In0" +
+        "._IGmojcH2YVxMWA6PAP0Hvt_igIWm1dxV82DijKKmIMxC3EcGYnxUGQBrGpKnQiIQaIjLdXBoywTxLJuCHtLrQ";
+
     private static readonly LicenseVerifier Verifier = new(TestPublicKey);
 
     private static string Sign(string payloadJson)
@@ -44,6 +49,14 @@ public sealed class LicenseTests
         var check = Verifier.Check(ScriptKey, appMajor: 1);
         Assert.Equal("", check.Problem);
         Assert.Equal(new License("txn_test_1", "buyer@example.com", 1, new DateOnly(2026, 10, 26)), check.License);
+    }
+
+    [Fact]
+    public void AcceptsAKeyMadeByTheLicenseServer()
+    {
+        var check = Verifier.Check(ServerKey, appMajor: 1);
+        Assert.Equal("", check.Problem);
+        Assert.Equal(new License("txn_worker_1", "buyer@example.com", 1, new DateOnly(2026, 10, 28)), check.License);
     }
 
     [Fact]

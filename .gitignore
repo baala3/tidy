@@ -6,3 +6,6 @@ artifacts/
 TestResults/
 _site/
 artifacts/
+.wrangler/
+.dev.vars
+node_modules/
