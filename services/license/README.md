@@ -22,6 +22,9 @@ The Paddle price must match `LicenseState.Price` in the app.
 
 ## Setup
 
+`bash services/license/setup-wizard.sh` walks through all of this for Paddle's sandbox: it opens each page, says what to click, keeps what you paste in `~/.config/tidy/license-setup.env`, and runs the wrangler commands.
+The steps below are what it does.
+
 1. Paddle (sandbox first): create the Tidy Pro product and a one-time $2 price, and note the product ID (`pro_...`).
    Create an API key with read access to customers.
    Add a notification destination for `https://<worker>/paddle` with the events `transaction.completed`, `adjustment.created` and `adjustment.updated`, and note its secret key.

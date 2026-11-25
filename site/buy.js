@@ -27,6 +27,10 @@ if (!paddleToken || !paddlePrice) {
       document.head.append(script);
     }));
 
+  // Paddle sends people to the default payment link with ?_ptxn=txn_... (say from an invoice);
+  // Paddle.js opens that checkout by itself once it loads.
+  if (new URLSearchParams(location.search).has("_ptxn")) loadPaddle().catch(() => {});
+
   buy.addEventListener("click", async (event) => {
     event.preventDefault();
     try {
