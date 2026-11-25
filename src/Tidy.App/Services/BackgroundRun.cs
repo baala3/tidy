@@ -23,7 +23,7 @@ public static class BackgroundRun
         var locations = UserLocations.Current();
         var settings = AppSettings.Load(locations.TidyData);
         // The schedule is Pro, the low-space warning free. Settings says why the schedule stopped.
-        var license = new LicenseState(locations.TidyData, Assembly.GetExecutingAssembly().GetName().Version?.Major ?? 0);
+        var license = new LicenseState(locations.TidyData, Assembly.GetExecutingAssembly().GetName().Version?.Major ?? 0, settings.TrialStartedUtc);
         if (Entitlements.Enforce(settings, license.IsPro)) settings.Save(locations.TidyData);
         if (!settings.NeedsBackgroundTask)
         {

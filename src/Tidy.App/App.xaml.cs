@@ -82,7 +82,14 @@ public partial class App : Application
     {
         State = new AppState(DispatcherQueue.GetForCurrentThread());
         Updates = new UpdateState(DispatcherQueue.GetForCurrentThread(), State.Settings);
-        License = new LicenseState(State.Locations.TidyData, Updates.Current.Major);
+        // Every new copy gets a week of Pro from the first time it opens, without asking.
+        if (State.Settings.TrialStartedUtc is null)
+        {
+            State.Settings.TrialStartedUtc = DateTime.UtcNow;
+            State.SaveSettings();
+        }
+        License = new LicenseState(State.Locations.TidyData, Updates.Current.Major, State.Settings.TrialStartedUtc);
+        WatchTrial();
         _window = new MainWindow();
         // Clicks on Tidy's notifications come here, including the one Windows started Tidy for.
         ToastActivator.Clicked += OnNotificationClicked;
@@ -105,6 +112,23 @@ public partial class App : Application
             _ = State.ApplyBackgroundTaskAsync();
             _ = Task.Run(() => Notifications.Register(Environment.ProcessPath!));
         }
+    }
+
+    /// <summary>Ends the week of Pro on time even if Tidy stays open, say across sleep.</summary>
+    private static DispatcherQueueTimer? _trialTimer;
+
+    private static void WatchTrial()
+    {
+        if (!License.IsTrial) return;
+        var timer = _trialTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        timer.Interval = TimeSpan.FromMinutes(1);
+        timer.Tick += async (_, _) =>
+        {
+            if (!License.CheckTrial()) return;
+            timer.Stop();
+            await State.EnforceEntitlementsAsync(License.IsPro);
+        };
+        timer.Start();
     }
 
     private void OnNotificationClicked(string arguments)

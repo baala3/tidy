@@ -5,6 +5,7 @@ using Tidy.Core.WindowsCleanup;
 
 namespace Tidy.Core.Tests;
 
+[Collection(ElevatedHelperCollection.Name)]
 public sealed partial class WindowsCleanupTests : IDisposable
 {
     private readonly Func<string, Task<ElevatedSession.Launched>> _launch = ElevatedSession.Launch;

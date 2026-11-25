@@ -8,6 +8,7 @@ using Tidy.Core.WindowsCleanup;
 
 namespace Tidy.Core.Tests;
 
+[Collection(ElevatedHelperCollection.Name)]
 public sealed partial class SpaceMapTests : IDisposable
 {
     private readonly FakeProfile _profile = new();

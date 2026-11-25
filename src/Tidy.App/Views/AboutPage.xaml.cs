@@ -18,7 +18,7 @@ public sealed partial class AboutPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        EditionText.Text = App.License.IsPro ? "Tidy Pro" : "Tidy Free";
+        EditionText.Text = App.License.IsLicensed ? "Tidy Pro" : App.License.IsTrial ? "Tidy Pro Trial" : "Tidy Free";
         _updates.PropertyChanged += OnUpdatesChanged;
         Render();
     }

@@ -27,7 +27,8 @@ public static class UpgradeDialog
         content.Children.Add(new TextBlock { Text = what, TextWrapping = TextWrapping.Wrap });
         content.Children.Add(new TextBlock
         {
-            Text = $"Tidy Pro is {LicenseState.Price}, paid once. It isn't a subscription, and scanning and seeing what Tidy finds stays free.",
+            Text = (App.License.TrialEnded ? "Your week of Pro has ended. " : "") +
+                   $"Tidy Pro is {LicenseState.Price}, paid once. It isn't a subscription, and scanning and seeing what Tidy finds stays free.",
             TextWrapping = TextWrapping.Wrap,
             Style = (Style)resources["CaptionSecondaryStyle"],
         });

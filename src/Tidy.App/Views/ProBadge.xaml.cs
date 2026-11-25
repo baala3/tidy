@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Tidy.App.Views;
 
-/// <summary>A small PRO tag on what needs Pro. It shows only while this copy is Free.</summary>
+/// <summary>A small PRO tag on what needs Pro. It shows until a key is entered, so the trial shows what it unlocks.</summary>
 public sealed partial class ProBadge : UserControl
 {
     public ProBadge()
@@ -27,8 +27,8 @@ public sealed partial class ProBadge : UserControl
 
     private void OnLicenseChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(App.License.IsPro)) Update();
+        if (e.PropertyName == nameof(App.License.IsLicensed)) Update();
     }
 
-    private void Update() => Visibility = App.License.IsPro ? Visibility.Collapsed : Visibility.Visible;
+    private void Update() => Visibility = App.License.IsLicensed ? Visibility.Collapsed : Visibility.Visible;
 }

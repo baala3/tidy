@@ -14,16 +14,15 @@ It has no dependencies, and the app never calls it: keys are checked offline.
 Revoking only stops recovery and future keys.
 A refunded key keeps working offline, which is an accepted trade-off of keeping Tidy free of network checks.
 
-## Founding users
+## Price and trial
 
-During the founding period, give Pro away with a 100% discount on the Paddle checkout (or a $0 price).
-A $0 transaction should still complete and fire `transaction.completed`, so it gets a permanent key and an email like any other purchase.
-Confirm that with a 100% discount in the sandbox before launch.
-Nothing in this Worker changes when the real price starts.
+Tidy Pro is $2, paid once, and the key works for good.
+The app gives every new copy a week of Pro on its own, so Paddle has no trial and no subscription.
+The Paddle price must match `LicenseState.Price` in the app.
 
 ## Setup
 
-1. Paddle (sandbox first): create the Tidy Pro product and a one-time price, and note the product ID (`pro_...`).
+1. Paddle (sandbox first): create the Tidy Pro product and a one-time $2 price, and note the product ID (`pro_...`).
    Create an API key with read access to customers.
    Add a notification destination for `https://<worker>/paddle` with the events `transaction.completed`, `adjustment.created` and `adjustment.updated`, and note its secret key.
 2. Resend: verify a sending domain (a subdomain such as `mail.example.com` keeps it apart from the main domain's mail), and create an API key.
