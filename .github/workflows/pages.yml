@@ -12,6 +12,7 @@ on:
       - "src/Tidy.Core/Catalog/catalog.json"
       - "src/Tidy.Core/Apps/apps.json"
       - "src/Tidy.Core/Safety/DeletionSafetyPolicy.cs"
+      - "src/Tidy.App/Services/LicenseState.cs"
       - "public/**"
       - "LICENSE"
       - "THIRD-PARTY-NOTICES.md"
@@ -41,6 +42,11 @@ jobs:
       - name: Build website for the latest release
         env:
           GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          # Repo variables, none secret; unset, the Buy button says Pro goes on sale soon.
+          PADDLE_ENVIRONMENT: ${{ vars.PADDLE_ENVIRONMENT }}
+          PADDLE_CLIENT_TOKEN: ${{ vars.PADDLE_CLIENT_TOKEN }}
+          PADDLE_PRICE_ID: ${{ vars.PADDLE_PRICE_ID }}
+          LICENSE_SERVER_URL: ${{ vars.LICENSE_SERVER_URL }}
         run: |
           version=$(gh release view --repo "$PUBLIC_REPO" --json tagName --jq .tagName 2>/dev/null || echo v0.1.0)
           node scripts/build-site.mjs "$version"

@@ -84,6 +84,7 @@ async function recover(request, env, deps) {
   // The answer is the same whether or not the address bought Pro, so nobody can probe for buyers.
   const now = deps.now();
   const hourAgo = new Date(now.getTime() - 3600_000).toISOString();
+  await deps.store.forgetRecoveriesBefore(hourAgo);
   if ((await deps.store.recoveriesSince(email, hourAgo)) < RECOVERIES_PER_HOUR) {
     await deps.store.addRecovery(email, now.toISOString());
     const licenses = await deps.store.activeFor(email);

@@ -1,6 +1,6 @@
 # Installs or updates Tidy for the current user. No admin rights needed.
 #
-#   irm https://baala3.github.io/tidy/install.ps1 | iex
+#   irm https://tidy.balashekhar.me/install.ps1 | iex
 #
 # Downloads the latest installer from GitHub Releases, checks it against the published
 # SHA-256, and runs it silently. Tidy lands in %LOCALAPPDATA%\Programs\Tidy with a Start

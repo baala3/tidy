@@ -43,6 +43,9 @@
             <StackPanel Orientation="Horizontal" Spacing="16">
                 <HyperlinkButton Content="License" Padding="0" Click="OnLicenseClick" />
                 <HyperlinkButton Content="Third-party notices" Padding="0" Click="OnNoticesClick" />
+                <HyperlinkButton Content="Terms of sale" Padding="0" Tag="terms.html" Click="OnSitePageClick" />
+                <HyperlinkButton Content="Privacy" Padding="0" Tag="privacy.html" Click="OnSitePageClick" />
+                <HyperlinkButton Content="Lost your key?" Padding="0" Tag="recover.html" Click="OnSitePageClick" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

@@ -64,6 +64,9 @@ public sealed partial class AboutPage : Page
 
     private void OnNoticesClick(object sender, RoutedEventArgs e) => OpenShipped("THIRD-PARTY-NOTICES.txt");
 
+    private void OnSitePageClick(object sender, RoutedEventArgs e) =>
+        Shell.OpenUrl(LicenseState.SiteUrl + (string)((FrameworkElement)sender).Tag);
+
     // Both files are copied beside Tidy.exe at build time.
     private static void OpenShipped(string name) => Shell.Open(Path.Combine(AppContext.BaseDirectory, name));
 

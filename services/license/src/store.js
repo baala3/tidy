@@ -34,6 +34,9 @@ export function d1Store(db) {
           .first()
       ).n,
 
+    // Requests only matter for the hourly limit, so older ones are deleted rather than kept.
+    forgetRecoveriesBefore: (at) => db.prepare("DELETE FROM recoveries WHERE at < ?").bind(at).run(),
+
     addRecovery: (email, at) =>
       db.prepare("INSERT INTO recoveries (email_lookup, at) VALUES (?, ?)").bind(lookupEmail(email), at).run(),
   };
