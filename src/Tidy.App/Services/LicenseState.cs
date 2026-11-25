@@ -10,7 +10,7 @@ namespace Tidy.App.Services;
 /// </summary>
 public sealed partial class LicenseState : ObservableObject
 {
-    public const string SiteUrl = "https://baala3.github.io/tidy/";
+    public const string SiteUrl = "https://tidy.balashekhar.me/";
     public const string BuyUrl = SiteUrl + "#pro";
 
     // The Paddle price (#31) and the site's pricing section must match it.

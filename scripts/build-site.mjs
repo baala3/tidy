@@ -30,7 +30,7 @@ const out = join(root, "_site");
 const args = process.argv.slice(2);
 const serve = args.includes("--serve");
 const version = (args.find((a) => !a.startsWith("--")) ?? process.env.TIDY_VERSION ?? "0.1.0").replace(/^v/, "");
-const siteUrl = process.env.SITE_URL ?? "https://baala3.github.io/tidy";
+const siteUrl = process.env.SITE_URL ?? "https://tidy.balashekhar.me";
 const repo = "https://github.com/baala3/tidy";
 
 const read = (path) => readFileSync(join(root, path), "utf8");
@@ -349,6 +349,9 @@ rmSync(join(out, "pages"), { recursive: true });
 for (const { name, html } of handPages) writeFileSync(join(out, `${name}.html`), html);
 cpSync(join(root, "scripts", "install.ps1"), join(out, "install.ps1"));
 writeFileSync(join(out, ".nojekyll"), "");
+// GitHub Pages reads the custom domain from this file, and the Website workflow replaces the
+// whole gh-pages branch on every deploy, so it has to be part of the build.
+if (!new URL(siteUrl).hostname.endsWith("github.io")) writeFileSync(join(out, "CNAME"), new URL(siteUrl).hostname + "\n");
 console.log(`Built _site for Tidy ${version}: ${catalog.entries.length} cache entries, ${apps.preinstalled.length} preinstalled apps, ${startup.known.length} startup entries, ${fragments.length} protected fragments.`);
 
 if (serve) {

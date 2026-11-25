@@ -1,7 +1,7 @@
 # Tidy (source)
 
 This is Tidy's private source repo.
-The product's public home is [baala3/tidy](https://github.com/baala3/tidy) and [the website](https://baala3.github.io/tidy).
+The product's public home is [baala3/tidy](https://github.com/baala3/tidy) and [the website](https://tidy.balashekhar.me).
 The user-facing README lives in [public/README.md](public/README.md) and is published there.
 
 ## Build and test

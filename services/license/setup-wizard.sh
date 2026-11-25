@@ -210,7 +210,7 @@ finish() {
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LICENSE_DIR="$REPO_ROOT/services/license"
 SIGNING_KEY_FILE="$HOME/.config/tidy/license-signing-key.pem"
-SITE_URL="https://baala3.github.io/tidy/"
+SITE_URL="https://tidy.balashekhar.me/"
 PADDLE="https://sandbox-vendors.paddle.com"
 mkdir -p "$HOME/.config/tidy"
 ENV_FILE="$HOME/.config/tidy/license-setup.env"
@@ -281,7 +281,7 @@ say "Paddle won't open a checkout until it knows where your site is."
 open_url "$PADDLE/checkout-settings"
 step "Under 'Default payment link', enter:  $SITE_URL"
 step "Save."
-note "If Paddle asks you to approve the domain, add baala3.github.io under Website approval."
+note "If Paddle asks you to approve the domain, add tidy.balashekhar.me under Website approval."
 pause "Press Enter once it's saved."
 
 # ── 4 ──────────────────────────────────────────────────────────────────────

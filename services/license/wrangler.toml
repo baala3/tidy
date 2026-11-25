@@ -8,7 +8,7 @@ PADDLE_ENVIRONMENT = "sandbox"   # "production" once the live account is approve
 PADDLE_PRODUCT_ID = ""           # pro_..., the Tidy Pro product
 KEY_MAJOR = "1"                  # keys are sold for Tidy 1.x
 MAIL_FROM = ""                   # e.g. "Tidy <keys@mail.example.com>", on a domain verified in Resend
-SITE_ORIGIN = "https://baala3.github.io"
+SITE_ORIGIN = "https://tidy.balashekhar.me"
 
 [[d1_databases]]
 binding = "DB"
