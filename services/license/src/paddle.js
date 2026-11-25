@@ -46,10 +46,21 @@ export function buysPro(transaction, productId) {
  */
 export function keyChange(adjustment) {
   if (adjustment.status !== "approved") return null;
-  if (adjustment.action === "refund" && adjustment.type === "full") return "revoke";
+  if (adjustment.action === "refund" && isFullRefund(adjustment)) return "revoke";
   if (adjustment.action === "chargeback") return "revoke";
   if (adjustment.action === "chargeback_reverse") return "restore";
   return null;
+}
+
+/**
+ * A refund from the dashboard's item view is "partial" overall even when it refunds every item
+ * in full, and a Tidy Pro transaction has the one item. Refunding only part of an item, such as
+ * the tax, leaves the key alone.
+ */
+function isFullRefund(adjustment) {
+  if (adjustment.type === "full") return true;
+  const items = adjustment.items ?? [];
+  return items.length > 0 && items.every((item) => item.type === "full");
 }
 
 /** The buyer's email. Transaction webhooks carry only the customer ID. */

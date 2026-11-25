@@ -126,6 +126,35 @@ test("a full refund revokes the key, so recovery no longer sends it", async () =
   assert.equal(s.sent.length, 1, "only the purchase email");
 });
 
+test("a dashboard refund of the whole item revokes the key, though Paddle calls it partial", async () => {
+  const s = server();
+  await s.call(await webhook(purchase));
+  // Shape copied from a real sandbox refund made from the transaction page.
+  const itemRefund = {
+    event_type: "adjustment.updated",
+    data: {
+      id: "adj_2", action: "refund", type: "partial", status: "approved", transaction_id: "txn_1",
+      items: [{ id: "adjitm_1", type: "full", amount: "200", item_id: "txnitm_1" }],
+    },
+  };
+  assert.equal((await s.call(await webhook(itemRefund))).status, 200);
+  assert.ok(s.licenses.get("txn_1").revoked_at);
+});
+
+test("refunding only part of the item, say the tax, keeps the key", async () => {
+  const s = server();
+  await s.call(await webhook(purchase));
+  const taxOnly = {
+    event_type: "adjustment.updated",
+    data: {
+      id: "adj_3", action: "refund", type: "partial", status: "approved", transaction_id: "txn_1",
+      items: [{ id: "adjitm_2", type: "tax", amount: "31", item_id: "txnitm_1" }],
+    },
+  };
+  await s.call(await webhook(taxOnly));
+  assert.equal(s.licenses.get("txn_1").revoked_at, null);
+});
+
 test("recovery emails every active key for the address, ignoring case", async () => {
   const s = server();
   await s.call(await webhook(purchase));
