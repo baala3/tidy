@@ -206,14 +206,27 @@ finish() {
 #
 # Values are saved outside the repo in ~/.config/tidy/license-setup.env (mode 600), so a re-run
 # offers them back. Non-secret IDs also go into wrangler.toml, which is committed.
+#
+# Once Paddle approves the live account, switch real sales on with:
+#
+#   bash services/license/setup-wizard.sh --live
+#
+# It redoes only the Paddle parts in the live dashboard, points the Worker at production, and
+# keeps its values in ~/.config/tidy/license-live.env. Resend, D1 and the signing key stay as they are.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LICENSE_DIR="$REPO_ROOT/services/license"
 SIGNING_KEY_FILE="$HOME/.config/tidy/license-signing-key.pem"
 SITE_URL="https://tidy.balashekhar.me/"
-PADDLE="https://sandbox-vendors.paddle.com"
+LIVE=""; [[ "${1:-}" == "--live" ]] && LIVE=1
 mkdir -p "$HOME/.config/tidy"
-ENV_FILE="$HOME/.config/tidy/license-setup.env"
+if [[ -n "$LIVE" ]]; then
+  PADDLE="https://vendors.paddle.com"
+  ENV_FILE="$HOME/.config/tidy/license-live.env"
+else
+  PADDLE="https://sandbox-vendors.paddle.com"
+  ENV_FILE="$HOME/.config/tidy/license-setup.env"
+fi
 cd "$REPO_ROOT"   # gh variable set targets this repo (baala3/tidy-src)
 
 wrangler() { (cd "$LICENSE_DIR" && npx --yes wrangler@4 "$@"); }
@@ -242,7 +255,107 @@ worker_secret() {
   printf '  %s✓ set%s Worker secret %s\n' "$GREEN" "$RESET" "$1"
 }
 
+# The live switch: the same Paddle steps in the live dashboard, then the Worker and the website
+# move to production. Everything else was set up by the sandbox run.
+run_live() {
+
+TOTAL_STAGES=8
+
+banner "Tidy Pro: switch to real sales (Paddle live)"
+
+[[ -f "$SIGNING_KEY_FILE" ]] || { warn "No signing key at $SIGNING_KEY_FILE. Restore it before running this."; exit 1; }
+grep -qE '^database_id = "[0-9a-f-]{36}"' "$LICENSE_DIR/wrangler.toml" || { warn "Run the sandbox setup first (no D1 database in wrangler.toml)."; exit 1; }
+
+# ── 1 ──────────────────────────────────────────────────────────────────────
+stage "Paddle: live account approved"
+say "Paddle has to approve the live account before it can take real payments."
+open_url "$PADDLE/"
+step "Check the dashboard says your account is approved (no remaining onboarding tasks)."
+step "Identity check, payout bank details and the website review must all be done."
+warn "If it's still under review, stop here (Ctrl-C) and run this again once Paddle approves it."
+confirm "Is the live account approved?" || exit 0
+
+# ── 2 ──────────────────────────────────────────────────────────────────────
+stage "Paddle live: the Tidy Pro product and its \$2 price"
+open_url "$PADDLE/products-v2"
+step "'New product'.  Name: Tidy Pro.  Tax category: Standard digital goods.  Save."
+step "Copy its ID (starts with pro_)."
+ask_like PADDLE_PRODUCT_ID "Paste the live product ID:" '^pro_[a-z0-9]+$'
+write_env PADDLE_PRODUCT_ID "$PADDLE_PRODUCT_ID"
+step "'New price'.  Base price: 2.00 USD.  Type: One-time.  Save."
+note "Check the tax setting too: 'Tax inclusive' takes tax out of the \$2, 'Tax exclusive' adds it on top."
+step "In the price row's ⋯ menu, 'Copy ID' (starts with pri_)."
+ask_like PADDLE_PRICE_ID "Paste the live price ID:" '^pri_[a-z0-9]+$'
+write_env PADDLE_PRICE_ID "$PADDLE_PRICE_ID"
+
+# ── 3 ──────────────────────────────────────────────────────────────────────
+stage "Paddle live: website approval and default payment link"
+open_url "$PADDLE/checkout-settings"
+step "Under Website approval, check tidy.balashekhar.me is approved (add it if it isn't)."
+step "Default payment link:  $SITE_URL   then Save, and reload to check it stuck."
+warn "Without it every checkout fails with 'Something went wrong'."
+pause "Press Enter once both are done."
+
+# ── 4 ──────────────────────────────────────────────────────────────────────
+stage "Paddle live: client-side token"
+open_url "$PADDLE/authentication-v2"
+step "'Client-side tokens' tab → 'New client-side token'.  Name: Tidy website."
+ask_like PADDLE_CLIENT_TOKEN "Paste the live client-side token (starts with live_):" '^live_[A-Za-z0-9]+$'
+write_env PADDLE_CLIENT_TOKEN "$PADDLE_CLIENT_TOKEN"
+
+# ── 5 ──────────────────────────────────────────────────────────────────────
+stage "Paddle live: API key"
+open_url "$PADDLE/authentication-v2"
+step "'API keys' tab → 'New API key'.  Name: Tidy license server.  Permission: Customers: Read."
+ask_like PADDLE_API_KEY "Paste the live API key (hidden):" '^pdl_live_' secret
+write_env PADDLE_API_KEY "$PADDLE_API_KEY"
+
+# ── 6 ──────────────────────────────────────────────────────────────────────
+stage "Cloudflare: point the license server at Paddle live"
+warn "From here on the server only accepts live purchases; sandbox test purchases stop working."
+confirm "Switch the license server to production now?" || exit 0
+toml_set PADDLE_ENVIRONMENT "production"
+toml_set PADDLE_PRODUCT_ID "$PADDLE_PRODUCT_ID"
+wrangler login
+out=$(wrangler deploy 2>&1 | tee /dev/tty) || { warn "Deploy failed; see above."; exit 1; }
+LICENSE_SERVER_URL=$(printf '%s' "$out" | grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' | head -n1)
+[[ -n "$LICENSE_SERVER_URL" ]] || ask_like LICENSE_SERVER_URL "Paste the Worker's URL (https://...workers.dev):" '^https://'
+write_env LICENSE_SERVER_URL "$LICENSE_SERVER_URL"
+worker_secret PADDLE_API_KEY "$PADDLE_API_KEY"
+
+# ── 7 ──────────────────────────────────────────────────────────────────────
+stage "Paddle live: send purchases to the license server"
+open_url "$PADDLE/notifications-v2"
+step "'New destination'.  Description: Tidy license server.  Type: Webhook (URL)."
+step "URL:  $LICENSE_SERVER_URL/paddle"
+step "Events: transaction.completed, adjustment.created, adjustment.updated."
+step "Save, then ⋯ → Edit and copy its secret key."
+ask_like PADDLE_WEBHOOK_SECRET "Paste the live webhook secret key (hidden):" '^pdl_' secret
+write_env PADDLE_WEBHOOK_SECRET "$PADDLE_WEBHOOK_SECRET"
+worker_secret PADDLE_WEBHOOK_SECRET "$PADDLE_WEBHOOK_SECRET"
+note "Delete or pause the sandbox destination too; its events would now fail the signature check."
+
+# ── 8 ──────────────────────────────────────────────────────────────────────
+stage "GitHub: turn the Buy button on"
+set_var PADDLE_ENVIRONMENT "production"
+set_var PADDLE_CLIENT_TOKEN "$PADDLE_CLIENT_TOKEN"
+set_var PADDLE_PRICE_ID "$PADDLE_PRICE_ID"
+set_var LICENSE_SERVER_URL "$LICENSE_SERVER_URL"
+if gh workflow run pages.yml --ref main >/dev/null 2>&1; then
+  printf '  %s✓ started%s the Website workflow; the Buy button is live in a minute or two\n' "$GREEN" "$RESET"
+else
+  SKIPPED+=("Rerun the Website workflow: gh workflow run pages.yml --ref main")
+fi
+
+finish
+say "Real sales are on. wrangler.toml changed (production, live product ID); commit it."
+say "Buy one yourself with a real card, check the key, then refund it from the dashboard."
+printf '\n'
+}
+
 run_wizard() {
+
+[[ -n "$LIVE" ]] && { run_live; return; }
 
 TOTAL_STAGES=11
 

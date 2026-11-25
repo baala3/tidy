@@ -52,7 +52,11 @@ The steps below are what it does.
 5. Website: in the source repo's Actions variables, set `PADDLE_ENVIRONMENT`, `PADDLE_CLIENT_TOKEN` (a client-side token from Paddle > Developer tools > Authentication), `PADDLE_PRICE_ID` (the `pri_...` price) and `LICENSE_SERVER_URL` (this Worker's URL), then rerun the Website workflow.
    Until they are set, the Buy button says Pro goes on sale soon and the lost key form points to email.
    Paddle also needs the site's domain approved for checkout.
-6. For launch, switch `PADDLE_ENVIRONMENT` to `production` here and in the website's variables, and replace the Paddle values with the live account's.
+6. For launch, once Paddle approves the live account, run `bash services/license/setup-wizard.sh --live`.
+   It recreates the product, price, tokens and webhook in the live dashboard, switches `PADDLE_ENVIRONMENT` to `production` here and in the website's variables, and turns the Buy button on.
+
+The sandbox Worker signs keys with the real signing key, so a sandbox checkout mints a working key.
+Keep the website's `PADDLE_CLIENT_TOKEN` and `PADDLE_PRICE_ID` variables unset while the Worker is in sandbox mode, so the public Buy button stays off.
 
 ## Tests
 
