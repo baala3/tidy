@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS licenses (
 
 CREATE INDEX IF NOT EXISTS licenses_email_lookup ON licenses (email_lookup);
 
--- Recovery requests, so one address can't be used to flood someone's inbox.
+-- Recovery requests, so one address can't be used to flood someone's inbox. Each request
+-- deletes the ones over an hour old, so this only ever holds the last hour.
 CREATE TABLE IF NOT EXISTS recoveries (
   email_lookup TEXT NOT NULL,
   at TEXT NOT NULL

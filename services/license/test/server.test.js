@@ -21,7 +21,8 @@ const NOW = new Date("2026-10-28T12:00:00Z");
 /** The worker with an in-memory D1, a fake Paddle and a fake Resend. */
 function server({ mailFails = 0 } = {}) {
   const licenses = new Map();
-  const recoveries = [];
+  let recoveries = [];
+  let now = NOW;
   const sent = [];
   let failures = mailFails;
   const store = {
@@ -35,6 +36,7 @@ function server({ mailFails = 0 } = {}) {
     },
     activeFor: async (email) => [...licenses.values()].filter((l) => lookupEmail(l.email) === lookupEmail(email) && !l.revoked_at),
     recoveriesSince: async (email, since) => recoveries.filter((r) => r.email === lookupEmail(email) && r.at >= since).length,
+    forgetRecoveriesBefore: async (at) => void (recoveries = recoveries.filter((r) => r.at >= at)),
     addRecovery: async (email, at) => void recoveries.push({ email: lookupEmail(email), at }),
   };
   const fetcher = async (url, init) => {
@@ -49,8 +51,9 @@ function server({ mailFails = 0 } = {}) {
     }
     throw new Error(`Unexpected fetch ${url}`);
   };
-  const call = (request) => handle(request, env, { store, fetch: fetcher, now: () => NOW });
-  return { licenses, sent, call };
+  const call = (request) => handle(request, env, { store, fetch: fetcher, now: () => now });
+  const advance = (ms) => void (now = new Date(now.getTime() + ms));
+  return { licenses, sent, call, advance, recoveries: () => recoveries };
 }
 
 async function webhook(event, secret = env.PADDLE_WEBHOOK_SECRET) {
@@ -148,6 +151,16 @@ test("recovery sends at most three emails an hour to one address", async () => {
   await s.call(await webhook(purchase));
   for (let i = 0; i < 5; i++) assert.equal((await s.call(recovery("buyer@example.com"))).status, 200);
   assert.equal(s.sent.length, 1 + 3);
+});
+
+test("recovery keeps no request older than an hour, and an hour later sends again", async () => {
+  const s = server();
+  await s.call(await webhook(purchase));
+  for (let i = 0; i < 3; i++) await s.call(recovery("buyer@example.com"));
+  s.advance(3600_000 + 1);
+  await s.call(recovery("buyer@example.com"));
+  assert.equal(s.recoveries().length, 1);
+  assert.equal(s.sent.length, 1 + 4);
 });
 
 test("recovery rejects what isn't an email address", async () => {

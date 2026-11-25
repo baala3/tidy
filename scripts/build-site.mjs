@@ -9,7 +9,15 @@
 //
 // The safety page is generated from the app's own rules (catalog.json, apps.json and the
 // protected fragments in DeletionSafetyPolicy.cs), so the published list cannot drift from
-// what Tidy actually does.
+// what Tidy actually does. The same goes for the price, read from LicenseState.cs, and the EULA
+// page, made from LICENSE.
+//
+// The pricing section's Buy button opens Paddle's checkout once these are set (GitHub repo
+// variables in the Website workflow). Until then it says Pro goes on sale soon.
+//   PADDLE_ENVIRONMENT    sandbox or production
+//   PADDLE_CLIENT_TOKEN   Paddle > Developer tools > Authentication, a client-side token
+//   PADDLE_PRICE_ID       pri_..., Tidy Pro's one-time price
+//   LICENSE_SERVER_URL    the license Worker's URL, for the Lost Key page
 
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from "node:fs";
 import { join, dirname, extname, normalize } from "node:path";
@@ -30,8 +38,30 @@ const json = (path) => JSON.parse(read(path));
 const escape = (text) =>
   String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// The seller, as on the Paddle account. The legal pages and the pricing section use these.
+const seller = { name: "Kamandla Balashekhar", country: "India", email: "kamandlabalashekhar@gmail.com" };
+
+const priceMatch = read("src/Tidy.App/Services/LicenseState.cs").match(/const string Price = "([^"]+)"/);
+if (!priceMatch) throw new Error("Price not found in LicenseState.cs");
+const price = priceMatch[1];
+
+const paddle = {
+  environment: process.env.PADDLE_ENVIRONMENT ?? "",
+  token: process.env.PADDLE_CLIENT_TOKEN ?? "",
+  priceId: process.env.PADDLE_PRICE_ID ?? "",
+};
+const licenseServer = (process.env.LICENSE_SERVER_URL ?? "").replace(/\/$/, "");
+
 const placeholders = {
   "{{VERSION}}": version,
+  "{{PRICE}}": price,
+  "{{SELLER_NAME}}": seller.name,
+  "{{SELLER_COUNTRY}}": seller.country,
+  "{{SELLER_EMAIL}}": seller.email,
+  "{{PADDLE_ENVIRONMENT}}": paddle.environment,
+  "{{PADDLE_CLIENT_TOKEN}}": paddle.token,
+  "{{PADDLE_PRICE_ID}}": paddle.priceId,
+  "{{LICENSE_SERVER_URL}}": licenseServer,
   "{{SITE_URL}}": siteUrl,
   "{{DOWNLOAD_X64}}": `${repo}/releases/latest/download/Tidy-Setup-x64.exe`,
   "{{DOWNLOAD_ARM64}}": `${repo}/releases/latest/download/Tidy-Setup-arm64.exe`,
@@ -59,6 +89,7 @@ const nav = ({ home, solid }) => `<nav class="nav${solid ? " solid" : ""}" id="n
       <li><a href="${home}#clears">What it clears</a></li>
       <li><a href="${home}#how">How it works</a></li>
       <li><a href="safety.html">Safety</a></li>
+      <li><a href="${home}#pro">Pricing</a></li>
       <li><a href="${home}#faq">Questions</a></li>
       <li><a href="${repo}">GitHub</a></li>
     </ul>
@@ -131,6 +162,73 @@ const preinstalledRows = apps.preinstalled
     .join("\n");
 
 const chips = (items) => `<ul class="chips">${items.map((i) => `<li>${escape(i)}</li>`).join("")}</ul>`;
+
+// Footer links every page shares, so the legal pages are one click from anywhere.
+const legalLinks = `<a href="./#pro">Pricing</a>
+      <a href="terms.html">Terms</a>
+      <a href="refunds.html">Refunds</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="eula.html">EULA</a>
+      <a href="recover.html">Lost key</a>`;
+
+const page = ({ title, description, body, note }) => `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escape(title)}</title>
+  <meta name="description" content="${escape(description)}">
+  <meta name="theme-color" content="#08070f">
+  <link rel="icon" href="assets/tidy.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  ${nav({ home: "./", solid: true })}
+  <main class="doc">
+${body}
+  </main>
+  <footer class="site-footer">
+    <span>${note}</span>
+    <nav>
+      <a href="./">Home</a>
+      <a href="safety.html">Safety</a>
+      ${legalLinks}
+    </nav>
+  </footer>
+  <script src="site.js"></script>
+</body>
+</html>
+`;
+
+// The pages written by hand in site/pages/: each file is the page's <main>, with its title and
+// description in a leading comment.
+const pageNames = ["terms", "refunds", "privacy", "recover"];
+const handPages = pageNames.map((name) => {
+  const text = read(`site/pages/${name}.html`);
+  const head = text.match(/^<!--\s*title:\s*(.+?)\s*\n\s*description:\s*(.+?)\s*-->\n/);
+  if (!head) throw new Error(`site/pages/${name}.html needs a title and description comment`);
+  return { name, html: page({ title: head[1], description: head[2], body: fill(text.slice(head[0].length)), note: `Tidy is sold by ${escape(seller.name)}.` }) };
+});
+
+// LICENSE as a page: numbered clauses become headings, every other line a paragraph.
+const eulaLines = read("LICENSE").split("\n").map((l) => l.trim()).filter(Boolean);
+const eulaBody = [
+  `    <h1>${escape(eulaLines[0].replace(/^Tidy /, ""))}</h1>`,
+  ...eulaLines.slice(1).map((line) => {
+    const clause = line.match(/^(\d+)\.\s+(.+?)\.$/);
+    return clause ? `    <h2>${clause[1]}. ${escape(clause[2])}</h2>` : `    <p>${escape(line)}</p>`;
+  }),
+].join("\n");
+const eula = page({
+  title: "Tidy End User License Agreement",
+  description: "The terms for installing and using Tidy.",
+  body: eulaBody,
+  note: "The same text ships with Tidy as LICENSE.txt.",
+});
 
 const safety = `<!doctype html>
 <html lang="en">
@@ -233,6 +331,7 @@ ${startupRows}
       <a href="${repo}/blob/main/docs/safety-notes.md">Safety notes</a>
       <a href="${repo}/blob/main/SECURITY.md">Report a problem</a>
       <a href="${repo}">GitHub</a>
+      ${legalLinks}
     </nav>
   </footer>
   <script src="site.js"></script>
@@ -245,6 +344,9 @@ mkdirSync(out, { recursive: true });
 cpSync(join(root, "site"), out, { recursive: true });
 writeFileSync(join(out, "index.html"), fill(read("site/index.html")));
 writeFileSync(join(out, "safety.html"), safety);
+writeFileSync(join(out, "eula.html"), eula);
+rmSync(join(out, "pages"), { recursive: true });
+for (const { name, html } of handPages) writeFileSync(join(out, `${name}.html`), html);
 cpSync(join(root, "scripts", "install.ps1"), join(out, "install.ps1"));
 writeFileSync(join(out, ".nojekyll"), "");
 console.log(`Built _site for Tidy ${version}: ${catalog.entries.length} cache entries, ${apps.preinstalled.length} preinstalled apps, ${startup.known.length} startup entries, ${fragments.length} protected fragments.`);
