@@ -4,8 +4,8 @@ main = "src/index.js"
 compatibility_date = "2026-10-01"
 
 [vars]
-PADDLE_ENVIRONMENT = "sandbox"  # "production" once the live account is approved
-PADDLE_PRODUCT_ID = "pro_01m88jqq05ar0prwa1egz0whmq"  # pro_..., the Tidy Pro product
+PADDLE_ENVIRONMENT = "production"  # "production" once the live account is approved
+PADDLE_PRODUCT_ID = "pro_01m88vqwhhqm9yxb5awkt2r4t6"  # pro_..., the Tidy Pro product
 KEY_MAJOR = "1"  # keys are sold for Tidy 1.x
 MAIL_FROM = "Tidy <keys@tidy.balashekhar.me>"  # e.g. "Tidy <keys@mail.example.com>", on a domain verified in Resend
 SITE_ORIGIN = "https://tidy.balashekhar.me"
