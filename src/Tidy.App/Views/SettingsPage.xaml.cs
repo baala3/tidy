@@ -49,14 +49,24 @@ public sealed partial class SettingsPage : Page
 
     private void ShowLicense()
     {
-        var license = App.License.License;
-        EditionTitle.Text = license is null ? "Tidy Free" : "Tidy Pro";
-        EditionDetail.Text = license is null
-            ? "Paste the key from your purchase email to unlock Pro. Tidy checks it on this PC, without going online."
-            : $"Licensed to {license.Email}. Bought {license.Purchased.ToString("MMMM d, yyyy", CultureInfo.CurrentCulture)}, for Tidy {license.Major}.";
+        var state = App.License;
+        var license = state.License;
+        var paste = "Paste the key from your purchase email to unlock Pro. Tidy checks it on this PC, without going online.";
+        EditionTitle.Text = license is not null ? "Tidy Pro" : state.IsTrial ? "Tidy Pro Trial" : "Tidy Free";
+        EditionDetail.Text = license is not null
+            ? $"Licensed to {license.Email}. Bought {license.Purchased.ToString("MMMM d, yyyy", CultureInfo.CurrentCulture)}, for Tidy {license.Major}."
+            : state.IsTrial
+            ? $"Every Pro feature is on for {DaysLeft(state.TrialDaysLeft)}, until {LocalDate(state.TrialEndsUtc!.Value)}. After that, scanning stays free and Pro is {LicenseState.Price}, paid once."
+            : state.TrialEnded
+            ? $"Your week of Pro ended on {LocalDate(state.TrialEndsUtc!.Value)}. Pro is {LicenseState.Price}, paid once. {paste}"
+            : $"Pro is {LicenseState.Price}, paid once. {paste}";
         BuyButton.Visibility = KeyEntry.Visibility = license is null ? Visibility.Visible : Visibility.Collapsed;
         RemoveKeyButton.Visibility = license is null ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    private static string DaysLeft(int days) => days == 1 ? "1 more day" : $"{days} more days";
+
+    private static string LocalDate(DateTime utc) => utc.ToLocalTime().ToString("MMMM d", CultureInfo.CurrentCulture);
 
     private void ShowLicenseProblem(string title, string message, InfoBarSeverity severity)
     {

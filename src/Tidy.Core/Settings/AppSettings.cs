@@ -39,6 +39,9 @@ public sealed class AppSettings
     /// <summary>Automatic cleaning was turned off because this PC no longer has Pro. Settings says so until it's dismissed.</summary>
     public bool AutoCleanStoppedWithoutPro { get; set; }
 
+    /// <summary>When the week of Pro started, the first time Tidy opened. Null until then.</summary>
+    public DateTime? TrialStartedUtc { get; set; }
+
     /// <summary>Show a notification when the Windows or profile drive runs low on space.</summary>
     public bool LowSpaceAlerts { get; set; }
 
