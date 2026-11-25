@@ -209,7 +209,7 @@ ${body}
 const pageNames = ["terms", "refunds", "privacy", "recover"];
 const handPages = pageNames.map((name) => {
   const text = read(`site/pages/${name}.html`);
-  const head = text.match(/^<!--\s*title:\s*(.+?)\s*\n\s*description:\s*(.+?)\s*-->\n/);
+  const head = text.match(/^<!--\s*title:\s*(.+?)\s*\r?\n\s*description:\s*(.+?)\s*-->\r?\n/);
   if (!head) throw new Error(`site/pages/${name}.html needs a title and description comment`);
   return { name, html: page({ title: head[1], description: head[2], body: fill(text.slice(head[0].length)), note: `Tidy is sold by ${escape(seller.name)}.` }) };
 });
