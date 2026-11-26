@@ -33,10 +33,10 @@
         <Grid Background="{ThemeResource FillSecondaryBrush}">
             <FontIcon Glyph="{x:Bind Photo.Glyph, Mode=OneWay}" FontSize="28" Foreground="{ThemeResource TextTertiaryBrush}" />
             <Image x:Name="Thumbnail" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="6,4,0,4" CornerRadius="6"
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="4" CornerRadius="6"
                     Background="{ThemeResource SurfaceCardBrush}">
                 <CheckBox IsChecked="{x:Bind Photo.IsSelected, Mode=OneWay}" IsEnabled="{x:Bind Photo.CanSelect, Mode=OneWay}" Click="OnCheckClick"
-                          MinWidth="0" MinHeight="0" Padding="0" AutomationProperties.Name="{x:Bind Photo.Path, Mode=OneWay}"
+                          Width="20" Height="20" MinWidth="0" MinHeight="0" Padding="0" AutomationProperties.Name="{x:Bind Photo.Path, Mode=OneWay}"
                           ToolTipService.ToolTip="{x:Bind Photo.CheckTooltip, Mode=OneWay}" />
             </Border>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Orientation="Horizontal" Spacing="4">
