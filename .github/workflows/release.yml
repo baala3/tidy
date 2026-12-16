@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.2.0 to build, test and publish a release on the public repo.
+# Push a tag like v0.2.0 to build, test and publish a release.
 on:
   push:
     tags: ["v*"]
@@ -14,8 +14,6 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          fetch-depth: 0
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
@@ -24,25 +22,17 @@ jobs:
       - name: Publish x64 and Arm64
         shell: pwsh
         run: ./build.ps1 -Target publish -Version ("${{ github.ref_name }}".TrimStart('v'))
-      # Releases live on the public repo, which every installed copy and the website read.
-      # The notes list this repo's commits since the last tag, without links into this private repo.
-      - name: Write release notes
-        shell: pwsh
-        run: |
-          $previous = git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>$null
-          $range = if ($previous) { "$previous..${{ github.ref_name }}" } else { "${{ github.ref_name }}" }
-          $lines = git log --format=%s $range | ForEach-Object { "- " + ($_ -replace ' \(#\d+\)$', '') }
-          Set-Content artifacts/notes.md -Encoding utf8 -Value (@("## What's changed", "") + $lines)
-      - name: Publish the release on the public repo
+      - name: Create GitHub release
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ github.ref_name }}" `
             artifacts/Tidy-Setup-x64.exe artifacts/Tidy-Setup-arm64.exe `
             artifacts/Tidy-win-x64.zip artifacts/Tidy-win-arm64.zip artifacts/SHA256SUMS.txt `
-            --repo baala3/tidy --target main --title "Tidy ${{ github.ref_name }}" --notes-file artifacts/notes.md
-      # Rebuild the website, which picks up the new version and download links.
+            --title "Tidy ${{ github.ref_name }}" --generate-notes --verify-tag
+      # A release made with the workflow token triggers no other workflows, so start
+      # the website build here; it picks up the new version and download links.
       - name: Update website
         shell: pwsh
         env:

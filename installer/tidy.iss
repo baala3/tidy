@@ -26,7 +26,6 @@ DisableReadyPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\artifacts
 OutputBaseFilename=Tidy-Setup-{#Arch}
-LicenseFile=..\LICENSE
 SetupIconFile=..\src\Tidy.App\Assets\Tidy.ico
 UninstallDisplayIcon={app}\Tidy.exe
 UninstallDisplayName=Tidy

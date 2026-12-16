@@ -22,7 +22,7 @@ If PowerShell blocks scripts, run them as `powershell -ExecutionPolicy Bypass -F
 - `src/Tidy.Core/Safety/DeletionSafetyPolicy.cs` is the allowlist every removal goes through.
 - `src/Tidy.App` is the WinUI 3 app.
 - `tests/Tidy.Core.Tests` holds the tests. They run against a throwaway profile, never your real folders.
-- `site/` is the website, published to GitHub Pages from the public repo (see [Releases and the public repo](#releases-and-the-public-repo)).
+- `site/` is the website, published to GitHub Pages.
   Preview it with `node scripts/build-site.mjs --serve` and open http://localhost:8080.
   Opening `site/index.html` from disk won't have the Safety page, which is generated into `_site/`.
 
@@ -41,22 +41,8 @@ If PowerShell blocks scripts, run them as `powershell -ExecutionPolicy Bypass -F
 - Make one fix or one feature per pull request, and open an issue first for anything bigger than a small fix.
 - For UI changes, add before and after screenshots in light and dark mode.
 
-## Releases and the public repo
+## Releases
 
-This repo is private.
-Users see the public repo [baala3/tidy](https://github.com/baala3/tidy), which holds only what they need: releases, the website, issues and the files in the list below.
-Every URL already in the field points there: the updater, `install.ps1`, the installer's support links and the website.
-
-- Pushing a tag like `v1.2.3` runs `release.yml`: it tests, builds the installers and zips, and publishes the release on the public repo.
-- `pages.yml` builds the website and pushes it to the public repo's `gh-pages` branch, and copies these files to the public repo's `main`: `public/README.md` as `README.md`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `docs/safety-notes.md` and the README's screenshots.
-  It runs when any of them change, after each release, and by hand.
-- Both use the `PUBLIC_REPO_TOKEN` secret: a fine-grained token for `baala3/tidy` only, with Contents read and write.
-  It expires; when it does, publishing fails with a 401 until it is renewed.
-
-## License keys
-
-Tidy Pro keys are checked offline by `Tidy.Core/Licensing/LicenseVerifier.cs`, against the public key built into it.
-A key is `TIDY1.<payload>.<signature>`: base64url JSON (`id`, `email`, `edition`, `major`, `date`) and an ECDSA P-256 signature over the part before the last dot.
-`node scripts/license-key.mjs sign <private.pem> <email>` makes one by hand, for testing or a replacement.
-The private key is never in this repo: it lives in the purchase webhook's secrets and in the owner's password manager.
-If it leaks, make a new pair with `node scripts/license-key.mjs keypair`, put the new public key in `LicenseVerifier.cs`, and reissue every key.
+- Pushing a tag like `v1.2.3` runs `release.yml`: it tests, builds the installers and zips, and publishes the release here.
+- `pages.yml` builds the website and deploys it to GitHub Pages.
+  It runs when the site or the files it is generated from change, after each release, and by hand.

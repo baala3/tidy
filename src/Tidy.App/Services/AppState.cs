@@ -7,7 +7,6 @@ using Tidy.Core.AppUpdates;
 using Tidy.Core.Catalog;
 using Tidy.Core.Deletion;
 using Tidy.Core.Leftovers;
-using Tidy.Core.Licensing;
 using Tidy.Core.Models;
 using Tidy.Core.Photos;
 using Tidy.Core.Platform;
@@ -162,15 +161,6 @@ public sealed partial class AppState : ObservableObject
     /// removes it when both are off. Creating it again also points it at this copy of Tidy,
     /// in case the app moved. Returns why it failed, or null.
     /// </summary>
-    /// <summary>Stops what this copy can no longer use, such as the schedule after Pro is removed. True if it stopped something.</summary>
-    public async Task<bool> EnforceEntitlementsAsync(bool isPro)
-    {
-        if (!Entitlements.Enforce(Settings, isPro)) return false;
-        SaveSettings();
-        await ApplyBackgroundTaskAsync();
-        return true;
-    }
-
     public Task<string?> ApplyBackgroundTaskAsync()
     {
         var needed = Settings.NeedsBackgroundTask;

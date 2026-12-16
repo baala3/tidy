@@ -2,7 +2,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Tidy.App.Services;
 using Tidy.App.ViewModels;
-using Tidy.Core.Licensing;
 using Tidy.Core.VirtualDisks;
 
 namespace Tidy.App.Views;
@@ -40,7 +39,6 @@ public sealed partial class VirtualDisksPage : Page
     {
         var disks = Vm.SelectedDisks();
         if (disks.Count == 0) return;
-        if (!await UpgradeDialog.AllowsAsync(XamlRoot, Feature.VirtualDisks)) return;
         var running = await Task.Run(Wsl.Running);
         var docker = await Task.Run(() => Tidy.Core.Platform.RunningApps.AnyRunning(["Docker Desktop"]));
         if (await ConfirmDialog.ConfirmCompactAsync(XamlRoot, disks, running, docker)) await Vm.CompactAsync(disks);
