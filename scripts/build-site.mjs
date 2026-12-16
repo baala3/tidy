@@ -132,6 +132,48 @@ const preinstalledRows = apps.preinstalled
 
 const chips = (items) => `<ul class="chips">${items.map((i) => `<li>${escape(i)}</li>`).join("")}</ul>`;
 
+// The pages written by hand in site/pages/: each file is the page's <main>, with its title and
+// description in a leading comment.
+const handPage = (name) => {
+  const text = read(`site/pages/${name}.html`);
+  const head = text.match(/^<!--\s*title:\s*(.+?)\s*\r?\n\s*description:\s*(.+?)\s*-->\r?\n/);
+  if (!head) throw new Error(`site/pages/${name}.html needs a title and description comment`);
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escape(head[1])}</title>
+  <meta name="description" content="${escape(head[2])}">
+  <meta name="theme-color" content="#08070f">
+  <link rel="icon" href="assets/tidy.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  ${nav({ home: "./", solid: true })}
+  <main class="doc">
+${fill(text.slice(head[0].length))}
+  </main>
+  <footer class="site-footer">
+    <span>Made by <a href="https://github.com/baala3">Bala</a>.</span>
+    <nav>
+      <a href="./">Home</a>
+      <a href="safety.html">Safety</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="${repo}/blob/main/SECURITY.md">Security</a>
+      <a href="${repo}">GitHub</a>
+    </nav>
+  </footer>
+  <script src="site.js"></script>
+</body>
+</html>
+`;
+};
+
 const safety = `<!doctype html>
 <html lang="en">
 <head>
@@ -230,6 +272,7 @@ ${startupRows}
     <span>Generated from Tidy ${escape(version)}.</span>
     <nav>
       <a href="./">Home</a>
+      <a href="privacy.html">Privacy</a>
       <a href="${repo}/blob/main/docs/safety-notes.md">Safety notes</a>
       <a href="${repo}/blob/main/SECURITY.md">Report a problem</a>
       <a href="${repo}">GitHub</a>
@@ -245,6 +288,8 @@ mkdirSync(out, { recursive: true });
 cpSync(join(root, "site"), out, { recursive: true });
 writeFileSync(join(out, "index.html"), fill(read("site/index.html")));
 writeFileSync(join(out, "safety.html"), safety);
+rmSync(join(out, "pages"), { recursive: true });
+writeFileSync(join(out, "privacy.html"), handPage("privacy"));
 cpSync(join(root, "scripts", "install.ps1"), join(out, "install.ps1"));
 writeFileSync(join(out, ".nojekyll"), "");
 console.log(`Built _site for Tidy ${version}: ${catalog.entries.length} cache entries, ${apps.preinstalled.length} preinstalled apps, ${startup.known.length} startup entries, ${fragments.length} protected fragments.`);
