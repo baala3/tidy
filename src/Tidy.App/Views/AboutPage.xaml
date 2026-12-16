@@ -8,7 +8,7 @@
             <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,8,0,0">
                 <Image Source="ms-appx:///Assets/Tidy-64.png" Width="64" Height="64" />
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="EditionText" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Tidy" Style="{StaticResource PageTitleStyle}" />
                     <TextBlock x:Name="VersionText" Style="{StaticResource SecondaryTextStyle}" />
                 </StackPanel>
             </StackPanel>
@@ -43,9 +43,6 @@
             <StackPanel Orientation="Horizontal" Spacing="16">
                 <HyperlinkButton Content="License" Padding="0" Click="OnLicenseClick" />
                 <HyperlinkButton Content="Third-party notices" Padding="0" Click="OnNoticesClick" />
-                <HyperlinkButton Content="Terms of sale" Padding="0" Tag="terms.html" Click="OnSitePageClick" />
-                <HyperlinkButton Content="Privacy" Padding="0" Tag="privacy.html" Click="OnSitePageClick" />
-                <HyperlinkButton Content="Lost your key?" Padding="0" Tag="recover.html" Click="OnSitePageClick" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

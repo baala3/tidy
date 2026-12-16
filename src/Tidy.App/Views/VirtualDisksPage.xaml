@@ -3,7 +3,6 @@
     x:Class="Tidy.App.Views.VirtualDisksPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:Tidy.App.Views"
     xmlns:vm="using:Tidy.App.ViewModels"
     xmlns:core="using:Tidy.Core.Deletion">
     <Grid Padding="{StaticResource PagePadding}">
@@ -47,7 +46,6 @@
                                           Foreground="{ThemeResource OnActionPrimaryBrush}" />
                         </Grid>
                         <TextBlock Text="{x:Bind Vm.CompactButtonText, Mode=OneWay}" />
-                        <local:ProBadge Foreground="{ThemeResource OnActionPrimaryBrush}" />
                     </StackPanel>
                 </Button>
             </StackPanel>

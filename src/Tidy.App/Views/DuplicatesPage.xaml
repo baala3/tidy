@@ -2,8 +2,7 @@
 <Page
     x:Class="Tidy.App.Views.DuplicatesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:Tidy.App.Views">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid Padding="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
@@ -15,33 +14,9 @@
         <TextBlock Text="Duplicates" Style="{StaticResource PageTitleStyle}" />
         <SelectorBar x:Name="Modes" Grid.Row="1" Margin="-12,8,0,0" SelectionChanged="OnModeChanged" AutomationProperties.Name="What to look for">
             <SelectorBarItem Text="Exact copies" Tag="exact" />
-            <SelectorBarItem Tag="similar" AutomationProperties.Name="Similar photos">
-                <SelectorBarItem.Child>
-                    <!-- A Child gets none of the padding SelectorBar gives Text, so this puts it back. -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="6,2,6,0">
-                        <TextBlock Text="Similar photos" />
-                        <local:ProBadge />
-                    </StackPanel>
-                </SelectorBarItem.Child>
-            </SelectorBarItem>
-            <SelectorBarItem Tag="screenshots" AutomationProperties.Name="Screenshots">
-                <SelectorBarItem.Child>
-                    <!-- A Child gets none of the padding SelectorBar gives Text, so this puts it back. -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="6,2,6,0">
-                        <TextBlock Text="Screenshots" />
-                        <local:ProBadge />
-                    </StackPanel>
-                </SelectorBarItem.Child>
-            </SelectorBarItem>
-            <SelectorBarItem Tag="messaging" AutomationProperties.Name="Messaging apps">
-                <SelectorBarItem.Child>
-                    <!-- A Child gets none of the padding SelectorBar gives Text, so this puts it back. -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="6,2,6,0">
-                        <TextBlock Text="Messaging apps" />
-                        <local:ProBadge />
-                    </StackPanel>
-                </SelectorBarItem.Child>
-            </SelectorBarItem>
+            <SelectorBarItem Text="Similar photos" Tag="similar" />
+            <SelectorBarItem Text="Screenshots" Tag="screenshots" />
+            <SelectorBarItem Text="Messaging apps" Tag="messaging" />
         </SelectorBar>
         <ContentControl x:Name="ModeHost" Grid.Row="2" Margin="0,16,0,0" IsTabStop="False"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />

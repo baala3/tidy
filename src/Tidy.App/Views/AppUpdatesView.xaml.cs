@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using Tidy.App.Services;
 using Tidy.App.ViewModels;
 using Tidy.Core.AppUpdates;
-using Tidy.Core.Licensing;
 
 namespace Tidy.App.Views;
 
@@ -48,7 +47,6 @@ public sealed partial class AppUpdatesView : UserControl
     {
         var rows = Vm.SelectedUpdates();
         if (rows.Count == 0) return;
-        if (!await UpgradeDialog.AllowsAsync(XamlRoot, Feature.AppUpdates)) return;
         if (await ConfirmDialog.ConfirmUpdatesAsync(XamlRoot, rows)) await Vm.UpdateAsync(rows);
     }
 

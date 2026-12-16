@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Tidy.App.Services;
 using Tidy.App.ViewModels;
-using Tidy.Core.Licensing;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace Tidy.App.Views;
@@ -67,7 +66,6 @@ public sealed partial class LeftoversPage : Page
     {
         var leftovers = Vm.SelectedLeftovers();
         if (leftovers.Count == 0) return;
-        if (!await UpgradeDialog.AllowsAsync(XamlRoot, Feature.Leftovers)) return;
         if (await ConfirmDialog.ConfirmLeftoversAsync(XamlRoot, leftovers)) await Vm.RecycleAsync(leftovers);
     }
 

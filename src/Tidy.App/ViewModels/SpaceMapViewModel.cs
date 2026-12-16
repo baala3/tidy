@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Tidy.App.Services;
-using Tidy.Core.Licensing;
 using Tidy.Core.Platform;
 using Tidy.Core.SpaceMap;
 using Tidy.Core.WindowsCleanup;
@@ -44,12 +43,6 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
     public SpaceMapViewModel(AppState state)
     {
         _state = state;
-        App.License.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName != nameof(LicenseState.IsPro)) return;
-            OnPropertyChanged(nameof(FastScan));
-            OnPropertyChanged(nameof(WillAskForPermission));
-        };
         // What other pages found changes which entries link where.
         _state.TotalsChanged += (_, _) =>
         {
@@ -85,18 +78,11 @@ public sealed partial class SpaceMapViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string Problem { get; private set; } = "";
     [ObservableProperty] public partial bool IsUnreadableNoteOpen { get; set; }
 
-    /// <summary>Remembered across launches, but only ever on with Pro.</summary>
     public bool FastScan
     {
-        get => _state.Settings.SpaceMapFastScan && App.License.Allows(Feature.FastScan);
+        get => _state.Settings.SpaceMapFastScan;
         set
         {
-            if (value && !App.License.Allows(Feature.FastScan))
-            {
-                // The box stays clear, and the page explains why.
-                OnPropertyChanged();
-                return;
-            }
             if (_state.Settings.SpaceMapFastScan == value) return;
             _state.Settings.SpaceMapFastScan = value;
             _state.SaveSettings();

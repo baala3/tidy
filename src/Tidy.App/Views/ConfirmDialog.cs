@@ -249,29 +249,6 @@ public static class ConfirmDialog
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
-    public static async Task<bool> ConfirmRemoveLicenseAsync(XamlRoot root)
-    {
-        var resources = Application.Current.Resources;
-        var dialog = new ContentDialog
-        {
-            XamlRoot = root,
-            RequestedTheme = (root.Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default,
-            Title = "Remove the license key?",
-            Content = new TextBlock
-            {
-                Text = "Tidy goes back to Free on this PC. To unlock Pro again, paste the key from your purchase email.",
-                TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 440,
-            },
-            PrimaryButtonText = "Remove Key",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
-            PrimaryButtonStyle = (Style)resources["DestructiveButtonStyle"],
-            CloseButtonStyle = (Style)resources["SecondaryButtonStyle"],
-        };
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
-    }
-
     /// <summary>A theme brush for whichever theme the window is showing, not the app's default.</summary>
     private static Brush Theme(XamlRoot root, string key)
     {
