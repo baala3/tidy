@@ -12,7 +12,7 @@
     </Page.Resources>
     <ScrollViewer>
         <Grid>
-            <StackPanel Padding="{StaticResource PagePadding}" Spacing="0" MaxWidth="{StaticResource PageMaxWidth}">
+            <StackPanel x:Name="PageContent" Padding="{StaticResource PagePadding}" Spacing="0" MaxWidth="{StaticResource PageMaxWidth}" SizeChanged="OnContentSizeChanged">
                 <Grid>
                     <StackPanel>
                         <TextBlock Text="Overview" Style="{StaticResource PageTitleStyle}" />
@@ -30,12 +30,16 @@
                     </Button>
                 </Grid>
 
-                <Grid Margin="0,24,0,0" ColumnSpacing="16">
+                <Grid x:Name="SummaryCards" Margin="0,24,0,0" ColumnSpacing="16" RowSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Style="{StaticResource CardStyle}" Padding="22,20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border x:Name="DiskCard" Style="{StaticResource CardStyle}" Padding="22,20">
                         <Grid ColumnSpacing="22">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -57,7 +61,7 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="22,20">
+                    <Border x:Name="SafeCard" Grid.Column="1" Style="{StaticResource CardStyle}" Padding="22,20">
                         <StackPanel VerticalAlignment="Center" Spacing="8">
                             <TextBlock Text="Safe to clean now" Style="{StaticResource SecondaryTextStyle}" />
                             <Grid ColumnSpacing="16">

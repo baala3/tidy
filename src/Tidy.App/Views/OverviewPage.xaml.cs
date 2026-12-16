@@ -25,6 +25,11 @@ public sealed partial class OverviewPage : Page
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(30) };
     private bool _cleaning;
 
+    // Below this content width the summary cards stack and the table drops its Safe to Clean
+    // column, which the card above already totals, so category names keep their room.
+    private const double NarrowWidth = 860;
+    private bool _narrow;
+
     public OverviewPage()
     {
         InitializeComponent();
@@ -46,6 +51,21 @@ public sealed partial class OverviewPage : Page
             _clock.Stop();
         };
         ActualThemeChanged += (_, _) => Render();
+    }
+
+    private void OnContentSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var narrow = e.NewSize.Width < NarrowWidth;
+        if (narrow == _narrow) return;
+        _narrow = narrow;
+        Grid.SetRow(SafeCard, narrow ? 1 : 0);
+        Grid.SetColumn(SafeCard, narrow ? 0 : 1);
+        Grid.SetColumnSpan(SafeCard, narrow ? 2 : 1);
+        Grid.SetColumnSpan(DiskCard, narrow ? 2 : 1);
+        TableHeader.ColumnDefinitions.Clear();
+        AddColumns(TableHeader);
+        TableHeader.Children[2].Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        Render();
     }
 
     private void OnTotalsChanged(object? sender, EventArgs e) => Render();
@@ -198,11 +218,11 @@ public sealed partial class OverviewPage : Page
     }
 
     /// <summary>The table's columns, shared by the header and every row so they line up.</summary>
-    private static void AddColumns(Grid grid)
+    private void AddColumns(Grid grid)
     {
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(_narrow ? 120 : 150) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(_narrow ? 0 : 110) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
     }
@@ -250,7 +270,7 @@ public sealed partial class OverviewPage : Page
         };
         if (segment.SafeBytes is null) safe.Foreground = Brush("TextTertiaryBrush");
         Grid.SetColumn(safe, 2);
-        grid.Children.Add(safe);
+        if (!_narrow) grid.Children.Add(safe);
 
         var size = new TextBlock
         {
