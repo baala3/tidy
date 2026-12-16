@@ -46,13 +46,18 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="0,16,0,0" ColumnSpacing="8" Visibility="{x:Bind Vm.HasApps, Mode=OneWay}">
+        <Grid Grid.Row="1" Margin="0,16,0,0" ColumnSpacing="8" RowSpacing="10" Visibility="{x:Bind Vm.HasApps, Mode=OneWay}"
+              SizeChanged="OnFilterRowSizeChanged">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="FilterChips" Orientation="Horizontal" Spacing="8">
                 <ToggleButton Style="{StaticResource ChipStyle}" IsChecked="{x:Bind IsFilter(Vm.Filter, 0), Mode=OneWay}" Click="OnFilterAll">
                     <TextBlock><Run Text="All" /><Run Text="  " /><Run Text="{x:Bind Vm.AllCount, Mode=OneWay}" Foreground="{ThemeResource TextTertiaryBrush}" /></TextBlock>
                 </ToggleButton>
@@ -65,7 +70,7 @@
                     <TextBlock><Run Text="Not used in 90 days" /><Run Text="  " /><Run Text="{x:Bind Vm.UnusedCount, Mode=OneWay}" Foreground="{ThemeResource TextTertiaryBrush}" /></TextBlock>
                 </ToggleButton>
             </StackPanel>
-            <AutoSuggestBox Grid.Column="1" PlaceholderText="Search apps" QueryIcon="Find" MaxWidth="280" HorizontalAlignment="Right"
+            <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="Search apps" QueryIcon="Find" MaxWidth="280" HorizontalAlignment="Right"
                             Text="{x:Bind Vm.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search apps" />
             <ComboBox Grid.Column="2" x:Name="SortBox" MinWidth="180" SelectionChanged="OnSortChanged" AutomationProperties.Name="Sort by" />
         </Grid>

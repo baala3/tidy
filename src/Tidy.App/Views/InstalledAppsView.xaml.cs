@@ -38,6 +38,23 @@ public sealed partial class InstalledAppsView : UserControl
 
     private void OnSortChanged(object sender, SelectionChangedEventArgs e) => Vm.SortIndex = Math.Max(0, SortBox.SelectedIndex);
 
+    // The chips, a usable search box and the sort box don't fit on one line in a narrow window,
+    // so search and sort move to a line of their own below the chips.
+    private const double MinSearchWidth = 200;
+
+    private void OnFilterRowSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        FilterChips.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        var oneLine = FilterChips.DesiredSize.Width + MinSearchWidth + SortBox.MinWidth + 16;
+        var wrap = e.NewSize.Width < oneLine;
+        Grid.SetRow(SearchBox, wrap ? 1 : 0);
+        Grid.SetColumn(SearchBox, wrap ? 0 : 1);
+        Grid.SetColumnSpan(SearchBox, wrap ? 2 : 1);
+        SearchBox.HorizontalAlignment = wrap ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        SearchBox.Width = wrap ? 280 : double.NaN;
+        Grid.SetRow(SortBox, wrap ? 1 : 0);
+    }
+
     private void OnSelectSafe(object sender, RoutedEventArgs e)
     {
         Vm.ToggleSafeExtras();
