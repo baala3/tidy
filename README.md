@@ -11,10 +11,7 @@ Files go to the Recycle Bin first, so you can put them back.
 
 [Website](https://tidy.balashekhar.me) · [Download](https://github.com/baala3/tidy/releases/latest) · [Safety](https://tidy.balashekhar.me/safety.html)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
-  <img src="docs/screenshots/overview-light.png" width="760" alt="Tidy's Overview: where the space on the drive went, by category">
-</picture>
+<img src="docs/screenshots/overview-light.png" width="760" alt="Tidy's Overview: how full the drive is, how much is safe to clean right now, and a row per category">
 
 </div>
 
