@@ -254,7 +254,7 @@ svg.parallax { display: block; position: fixed; z-index: 3; top: 0; left: 0; wid
 .doc { max-width: 900px; margin: 0 auto; padding: 130px clamp(16px, 4vw, 48px) 96px; }
 .doc h1 { margin: 0 0 16px; font-family: var(--display); font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -.035em; line-height: 1; }
 .doc > p { color: var(--muted); font-size: 1.05rem; line-height: 1.65; }
-.doc > ul { color: var(--muted); font-size: 1.05rem; line-height: 1.65; padding-left: 22px; }
+.doc > ul:not(.chips) { color: var(--muted); font-size: 1.05rem; line-height: 1.65; padding-left: 22px; }
 .doc h2 { margin: 56px 0 10px; font-family: var(--display); font-size: 1.6rem; letter-spacing: -.02em; }
 .doc .note { margin: 0 0 16px; color: var(--muted); }
 .table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--ink-2); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; font-size: .88rem; }
