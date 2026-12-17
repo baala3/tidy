@@ -9,7 +9,7 @@
 A free, open-source Windows app that clears the cache and junk your PC piles up on its own.
 Files go to the Recycle Bin first, so you can put them back.
 
-[Website](https://tidy.balashekhar.me) · [Download](https://github.com/baala3/tidy/releases/latest) · [Safety](https://tidy.balashekhar.me/safety.html)
+[Website](https://tidy.balashekhar.me) · [Download](https://github.com/baala3/tidy/releases/latest) · [Safety](https://tidy.balashekhar.me/safety.html) · [Buy me a coffee](https://buymeacoffee.com/baala3)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
