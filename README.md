@@ -171,6 +171,7 @@ Tidy deletes files, so it is built to be sure rather than thorough.
 
 The [safety page](https://tidy.balashekhar.me/safety.html) lists everything Tidy may clear and everything it refuses.
 It is generated from the app's own rules.
+The [privacy policy](https://tidy.balashekhar.me/privacy.html) says what Tidy reads, what leaves your PC and what it stores.
 Incidents are logged in [docs/safety-notes.md](docs/safety-notes.md), and [SECURITY.md](SECURITY.md) says how to report one.
 
 ## Build from source
